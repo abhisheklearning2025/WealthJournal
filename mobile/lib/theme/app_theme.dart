@@ -109,11 +109,11 @@ class AppTheme {
       canvasColor: c.bg,
       colorScheme: (dark ? const ColorScheme.dark() : const ColorScheme.light())
           .copyWith(
-        primary: c.accent,
-        surface: c.surface,
-        onSurface: c.text,
-        secondary: c.accent,
-      ),
+            primary: c.accent,
+            surface: c.surface,
+            onSurface: c.text,
+            secondary: c.accent,
+          ),
       dividerColor: c.divider,
       textTheme: base.textTheme
           .apply(bodyColor: c.text, displayColor: c.text)

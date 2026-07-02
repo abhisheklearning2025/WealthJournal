@@ -86,38 +86,38 @@ class Account {
   }) : valueHistory = valueHistory ?? [];
 
   factory Account.fromJson(Map j) => Account(
-        id: (j['id'] ?? uid()) as String,
-        name: (j['name'] ?? '') as String,
-        category: (j['category'] ?? 'cash') as String,
-        type: (j['type'] ?? 'asset') as String,
-        currentValue: asNum(j['currentValue']),
-        currency: (j['currency'] ?? 'INR') as String,
-        lastUpdated: (j['lastUpdated'] ?? todayISO()) as String,
-        updateCadence: (j['updateCadence'] ?? 'monthly') as String,
-        isIlliquid: j['isIlliquid'] == true,
-        excludeFromLiquid: j['excludeFromLiquid'] == true,
-        institution: (j['institution'] ?? '') as String,
-        notes: (j['notes'] ?? '') as String,
-        valueHistory: ((j['valueHistory'] as List?) ?? [])
-            .map((e) => ValuePoint.fromJson(e as Map))
-            .toList(),
-      );
+    id: (j['id'] ?? uid()) as String,
+    name: (j['name'] ?? '') as String,
+    category: (j['category'] ?? 'cash') as String,
+    type: (j['type'] ?? 'asset') as String,
+    currentValue: asNum(j['currentValue']),
+    currency: (j['currency'] ?? 'INR') as String,
+    lastUpdated: (j['lastUpdated'] ?? todayISO()) as String,
+    updateCadence: (j['updateCadence'] ?? 'monthly') as String,
+    isIlliquid: j['isIlliquid'] == true,
+    excludeFromLiquid: j['excludeFromLiquid'] == true,
+    institution: (j['institution'] ?? '') as String,
+    notes: (j['notes'] ?? '') as String,
+    valueHistory: ((j['valueHistory'] as List?) ?? [])
+        .map((e) => ValuePoint.fromJson(e as Map))
+        .toList(),
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'category': category,
-        'type': type,
-        'currentValue': currentValue,
-        'currency': currency,
-        'lastUpdated': lastUpdated,
-        'updateCadence': updateCadence,
-        'isIlliquid': isIlliquid,
-        'excludeFromLiquid': excludeFromLiquid,
-        'institution': institution,
-        'notes': notes,
-        'valueHistory': valueHistory.map((e) => e.toJson()).toList(),
-      };
+    'id': id,
+    'name': name,
+    'category': category,
+    'type': type,
+    'currentValue': currentValue,
+    'currency': currency,
+    'lastUpdated': lastUpdated,
+    'updateCadence': updateCadence,
+    'isIlliquid': isIlliquid,
+    'excludeFromLiquid': excludeFromLiquid,
+    'institution': institution,
+    'notes': notes,
+    'valueHistory': valueHistory.map((e) => e.toJson()).toList(),
+  };
 }
 
 class Snapshot {
@@ -144,28 +144,28 @@ class Snapshot {
   });
 
   factory Snapshot.fromJson(Map j) => Snapshot(
-        month: j['month'] as String,
-        date: j['date'] as String?,
-        totalAssets: asNum(j['totalAssets']),
-        totalLiabilities: asNum(j['totalLiabilities']),
-        netWorth: asNum(j['netWorth']),
-        netWorthExHome: asNum(j['netWorthExHome']),
-        change: asNum(j['change']),
-        changePct: asNum(j['changePct']),
-        note: (j['note'] ?? '') as String,
-      );
+    month: j['month'] as String,
+    date: j['date'] as String?,
+    totalAssets: asNum(j['totalAssets']),
+    totalLiabilities: asNum(j['totalLiabilities']),
+    netWorth: asNum(j['netWorth']),
+    netWorthExHome: asNum(j['netWorthExHome']),
+    change: asNum(j['change']),
+    changePct: asNum(j['changePct']),
+    note: (j['note'] ?? '') as String,
+  );
 
   Map<String, dynamic> toJson() => {
-        'month': month,
-        'date': date,
-        'totalAssets': totalAssets,
-        'totalLiabilities': totalLiabilities,
-        'netWorth': netWorth,
-        'netWorthExHome': netWorthExHome,
-        'change': change,
-        'changePct': changePct,
-        'note': note,
-      };
+    'month': month,
+    'date': date,
+    'totalAssets': totalAssets,
+    'totalLiabilities': totalLiabilities,
+    'netWorth': netWorth,
+    'netWorthExHome': netWorthExHome,
+    'change': change,
+    'changePct': changePct,
+    'note': note,
+  };
 }
 
 class Tx {
@@ -192,28 +192,28 @@ class Tx {
   });
 
   factory Tx.fromJson(Map j) => Tx(
-        id: (j['id'] ?? uid()) as String,
-        date: j['date'] as String,
-        kind: j['kind'] as String,
-        amount: asNum(j['amount']),
-        category: (j['category'] ?? 'misc') as String,
-        description: (j['description'] ?? '') as String,
-        counterparty: (j['counterparty'] ?? '') as String,
-        account: (j['account'] ?? '') as String,
-        notes: (j['notes'] ?? '') as String,
-      );
+    id: (j['id'] ?? uid()) as String,
+    date: j['date'] as String,
+    kind: j['kind'] as String,
+    amount: asNum(j['amount']),
+    category: (j['category'] ?? 'misc') as String,
+    description: (j['description'] ?? '') as String,
+    counterparty: (j['counterparty'] ?? '') as String,
+    account: (j['account'] ?? '') as String,
+    notes: (j['notes'] ?? '') as String,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'date': date,
-        'kind': kind,
-        'amount': amount,
-        'category': category,
-        'description': description,
-        'counterparty': counterparty,
-        'account': account,
-        'notes': notes,
-      };
+    'id': id,
+    'date': date,
+    'kind': kind,
+    'amount': amount,
+    'category': category,
+    'description': description,
+    'counterparty': counterparty,
+    'account': account,
+    'notes': notes,
+  };
 }
 
 class Repayment {
@@ -221,9 +221,16 @@ class Repayment {
   double amount;
   String note;
   Repayment(this.date, this.amount, this.note);
-  factory Repayment.fromJson(Map j) =>
-      Repayment(j['date'] as String, asNum(j['amount']), (j['note'] ?? '') as String);
-  Map<String, dynamic> toJson() => {'date': date, 'amount': amount, 'note': note};
+  factory Repayment.fromJson(Map j) => Repayment(
+    j['date'] as String,
+    asNum(j['amount']),
+    (j['note'] ?? '') as String,
+  );
+  Map<String, dynamic> toJson() => {
+    'date': date,
+    'amount': amount,
+    'note': note,
+  };
 }
 
 class Loan {
@@ -255,48 +262,55 @@ class Loan {
   }) : repayments = repayments ?? [];
 
   factory Loan.fromJson(Map j) => Loan(
-        id: (j['id'] ?? uid()) as String,
-        date: j['date'] as String,
-        direction: j['direction'] as String,
-        counterparty: (j['counterparty'] ?? '') as String,
-        amount: asNum(j['amount']),
-        reason: (j['reason'] ?? '') as String,
-        repayments: ((j['repayments'] as List?) ?? [])
-            .map((e) => Repayment.fromJson(e as Map))
-            .toList(),
-        notes: (j['notes'] ?? '') as String,
-        outstandingBalance: asNum(j['outstandingBalance']),
-        status: (j['status'] ?? 'outstanding') as String,
-        settledDate: j['settledDate'] as String?,
-      );
+    id: (j['id'] ?? uid()) as String,
+    date: j['date'] as String,
+    direction: j['direction'] as String,
+    counterparty: (j['counterparty'] ?? '') as String,
+    amount: asNum(j['amount']),
+    reason: (j['reason'] ?? '') as String,
+    repayments: ((j['repayments'] as List?) ?? [])
+        .map((e) => Repayment.fromJson(e as Map))
+        .toList(),
+    notes: (j['notes'] ?? '') as String,
+    outstandingBalance: asNum(j['outstandingBalance']),
+    status: (j['status'] ?? 'outstanding') as String,
+    settledDate: j['settledDate'] as String?,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'date': date,
-        'direction': direction,
-        'counterparty': counterparty,
-        'amount': amount,
-        'reason': reason,
-        'repayments': repayments.map((e) => e.toJson()).toList(),
-        'notes': notes,
-        'outstandingBalance': outstandingBalance,
-        'status': status,
-        'settledDate': settledDate,
-      };
+    'id': id,
+    'date': date,
+    'direction': direction,
+    'counterparty': counterparty,
+    'amount': amount,
+    'reason': reason,
+    'repayments': repayments.map((e) => e.toJson()).toList(),
+    'notes': notes,
+    'outstandingBalance': outstandingBalance,
+    'status': status,
+    'settledDate': settledDate,
+  };
 }
 
 class Settings {
   int reminderDay;
   String theme; // light | dark
   bool compactNumbers;
-  Settings({this.reminderDay = 1, this.theme = 'light', this.compactNumbers = false});
+  Settings({
+    this.reminderDay = 1,
+    this.theme = 'light',
+    this.compactNumbers = false,
+  });
   factory Settings.fromJson(Map j) => Settings(
-        reminderDay: (j['reminderDay'] as num?)?.toInt() ?? 1,
-        theme: (j['theme'] ?? 'light') as String,
-        compactNumbers: j['compactNumbers'] == true,
-      );
-  Map<String, dynamic> toJson() =>
-      {'reminderDay': reminderDay, 'theme': theme, 'compactNumbers': compactNumbers};
+    reminderDay: (j['reminderDay'] as num?)?.toInt() ?? 1,
+    theme: (j['theme'] ?? 'light') as String,
+    compactNumbers: j['compactNumbers'] == true,
+  );
+  Map<String, dynamic> toJson() => {
+    'reminderDay': reminderDay,
+    'theme': theme,
+    'compactNumbers': compactNumbers,
+  };
 }
 
 class AppState {
@@ -321,32 +335,32 @@ class AppState {
   }) : meta = meta ?? {};
 
   factory AppState.fromJson(Map j) => AppState(
-        accounts: ((j['accounts'] as List?) ?? [])
-            .map((e) => Account.fromJson(e as Map))
-            .toList(),
-        snapshots: ((j['snapshots'] as List?) ?? [])
-            .map((e) => Snapshot.fromJson(e as Map))
-            .toList(),
-        transactions: ((j['transactions'] as List?) ?? [])
-            .map((e) => Tx.fromJson(e as Map))
-            .toList(),
-        loans: ((j['loans'] as List?) ?? [])
-            .map((e) => Loan.fromJson(e as Map))
-            .toList(),
-        settings: Settings.fromJson((j['settings'] as Map?) ?? {}),
-        lastCheckIn: j['lastCheckIn'] as String?,
-        bannerDismissed: j['bannerDismissed'] as String?,
-        meta: (j['meta'] as Map?)?.cast<String, dynamic>() ?? {},
-      );
+    accounts: ((j['accounts'] as List?) ?? [])
+        .map((e) => Account.fromJson(e as Map))
+        .toList(),
+    snapshots: ((j['snapshots'] as List?) ?? [])
+        .map((e) => Snapshot.fromJson(e as Map))
+        .toList(),
+    transactions: ((j['transactions'] as List?) ?? [])
+        .map((e) => Tx.fromJson(e as Map))
+        .toList(),
+    loans: ((j['loans'] as List?) ?? [])
+        .map((e) => Loan.fromJson(e as Map))
+        .toList(),
+    settings: Settings.fromJson((j['settings'] as Map?) ?? {}),
+    lastCheckIn: j['lastCheckIn'] as String?,
+    bannerDismissed: j['bannerDismissed'] as String?,
+    meta: (j['meta'] as Map?)?.cast<String, dynamic>() ?? {},
+  );
 
   Map<String, dynamic> toJson() => {
-        'accounts': accounts.map((e) => e.toJson()).toList(),
-        'snapshots': snapshots.map((e) => e.toJson()).toList(),
-        'transactions': transactions.map((e) => e.toJson()).toList(),
-        'loans': loans.map((e) => e.toJson()).toList(),
-        'settings': settings.toJson(),
-        'lastCheckIn': lastCheckIn,
-        'bannerDismissed': bannerDismissed,
-        'meta': meta,
-      };
+    'accounts': accounts.map((e) => e.toJson()).toList(),
+    'snapshots': snapshots.map((e) => e.toJson()).toList(),
+    'transactions': transactions.map((e) => e.toJson()).toList(),
+    'loans': loans.map((e) => e.toJson()).toList(),
+    'settings': settings.toJson(),
+    'lastCheckIn': lastCheckIn,
+    'bannerDismissed': bannerDismissed,
+    'meta': meta,
+  };
 }

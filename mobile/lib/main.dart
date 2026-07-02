@@ -16,17 +16,24 @@ Future<void> main() async {
 
   final storage = await StorageService.create();
   // Boot flow: state = migrate(read() || seed()); write(state).
-  final AppState state = migrate(storage.read() ?? seed());
+  // If read() fails to parse, the raw blob is preserved under a separate
+  // key and storage.corruptionDetected is set so the UI can warn the user.
+  final AppState state = migrate(await storage.read() ?? seed());
   await storage.write(state);
   Fmt.compact = state.settings.compactNumbers;
 
-  runApp(ProviderScope(
-    overrides: [
-      storageProvider.overrideWithValue(storage),
-      initialStateProvider.overrideWithValue(state),
-    ],
-    child: const NetWorthApp(),
-  ));
+  runApp(
+    ProviderScope(
+      overrides: [
+        storageProvider.overrideWithValue(storage),
+        initialStateProvider.overrideWithValue(state),
+        corruptionDetectedProvider.overrideWith(
+          (ref) => storage.corruptionDetected,
+        ),
+      ],
+      child: const NetWorthApp(),
+    ),
+  );
 }
 
 class NetWorthApp extends ConsumerWidget {

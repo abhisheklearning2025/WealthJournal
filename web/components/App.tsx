@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useStore } from "@/lib/store";
 import { VIEWS } from "@/lib/constants";
+import { useFocusTrap } from "@/lib/useFocusTrap";
 import { UIContext, useAppState, type ModalState, type UICtx } from "./ctx";
 import { Icon } from "./ui";
 import Dashboard from "./Dashboard";
@@ -33,12 +34,17 @@ export default function App() {
   const [txSub, setTxSub] = useState("log");
   const [txFilter, setTxFilter] = useState<TxFilter>(emptyFilter());
   const [modal, setModal] = useState<ModalState>({ kind: null });
+  const [scrimOpen, setScrimOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const state = useAppState();
   const hydrated = useStore((s) => s.hydrated);
+  const corrupted = useStore((s) => s.corrupted);
+  const saveError = useStore((s) => s.saveError);
   const setSetting = useStore((s) => s.setSetting);
+
+  const trapRef = useFocusTrap<HTMLDivElement>(!!modal.kind);
 
   useEffect(() => {
     if (!useStore.getState().hydrated) useStore.getState().hydrate();
@@ -54,6 +60,15 @@ export default function App() {
     toastTimer.current = setTimeout(() => setToastMsg(null), 1900);
   }, []);
 
+  useEffect(() => {
+    if (!hydrated || !corrupted) return;
+    const id = setTimeout(() => {
+      toast("Your saved data looked corrupted, so we started fresh from demo data. The old file was kept as a backup.");
+    }, 0);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, corrupted]);
+
   const closeModal = useCallback(() => setModal({ kind: null }), []);
 
   const go = useCallback((v: string) => {
@@ -61,6 +76,15 @@ export default function App() {
     setModal({ kind: null });
     window.scrollTo(0, 0);
   }, []);
+
+  useEffect(() => {
+    if (!modal.kind) {
+      const id = setTimeout(() => setScrimOpen(false), 0);
+      return () => clearTimeout(id);
+    }
+    const id = requestAnimationFrame(() => setScrimOpen(true));
+    return () => cancelAnimationFrame(id);
+  }, [modal.kind]);
 
   useEffect(() => {
     if (!modal.kind) return;
@@ -71,7 +95,18 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [modal.kind, closeModal]);
 
-  if (!hydrated) return null;
+  if (!hydrated) {
+    return (
+      <header className="topbar">
+        <div className="topbar-inner">
+          <div className="brand">
+            <span className="mark" />
+            <span>Net Worth</span>
+          </div>
+        </div>
+      </header>
+    );
+  }
 
   const ui: UICtx = {
     view,
@@ -86,6 +121,7 @@ export default function App() {
     setTxFilter,
     openAccountModal: (id) => setModal({ kind: "account", editingId: id ?? null }),
     openTxModal: (type, loanId) => setModal({ kind: "tx", txType: type, loanId }),
+    openEditTxModal: (id) => setModal({ kind: "tx", editingTxId: id }),
     closeModal,
     toast,
   };
@@ -126,6 +162,17 @@ export default function App() {
         </div>
       </header>
 
+      {saveError && (
+        <div style={{ maxWidth: "var(--maxw)", margin: "0 auto", padding: "14px 20px 0" }}>
+          <div className="banner" role="alert" style={{ background: "var(--decline-soft)", borderColor: "color-mix(in srgb, var(--decline) 30%, transparent)", marginTop: 0 }}>
+            <div className="bd">
+              <b style={{ color: "var(--decline)" }}>Your last change couldn&apos;t be saved.</b>
+              <p>Local storage may be full or unavailable — export a backup from Settings and free up space.</p>
+            </div>
+          </div>
+        </div>
+      )}
+
       <main className="app">{screen}</main>
 
       <nav className="tabbar">
@@ -139,7 +186,8 @@ export default function App() {
 
       {modal.kind && (
         <div
-          className="scrim open"
+          className={"scrim" + (scrimOpen ? " open" : "")}
+          ref={trapRef}
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) closeModal();
           }}
@@ -147,12 +195,17 @@ export default function App() {
           {modal.kind === "account" ? (
             <AccountModal editingId={modal.editingId ?? null} onClose={closeModal} />
           ) : (
-            <TxModal initialType={modal.txType || "expense"} initialLoanId={modal.loanId} onClose={closeModal} />
+            <TxModal
+              initialType={modal.txType || "expense"}
+              initialLoanId={modal.loanId}
+              editingTxId={modal.editingTxId ?? null}
+              onClose={closeModal}
+            />
           )}
         </div>
       )}
 
-      <div className={"toast" + (toastMsg ? " show" : "")}>{toastMsg}</div>
+      <div className={"toast" + (toastMsg ? " show" : "")} role="status" aria-live="polite">{toastMsg}</div>
     </UIContext.Provider>
   );
 }

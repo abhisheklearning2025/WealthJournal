@@ -43,19 +43,45 @@ function TxRow({ t }: { t: Tx }) {
   const col = txCatColor(t.category);
   const exp = t.kind === "expense";
   const sub = [txCatLabel(t.category), t.counterparty, t.account ? accName(t.account) : ""].filter(Boolean).join(" · ");
+  const label = t.description || txCatLabel(t.category);
+  const openEdit = () => ui.openEditTxModal(t.id);
   return (
-    <div className="tx-row">
+    <div
+      className="tx-row"
+      role="button"
+      tabIndex={0}
+      style={{ cursor: "pointer" }}
+      onClick={openEdit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openEdit();
+        }
+      }}
+      aria-label={`Edit transaction: ${label}`}
+    >
       <span className="acct-dot" style={{ background: col + "1f" }}>
         <i style={{ background: col, width: 9, height: 9, borderRadius: "50%", display: "block" }} />
       </span>
       <div className="acct-main">
-        <div className="acct-name">{t.description || txCatLabel(t.category)}</div>
+        <div className="acct-name">{label}</div>
         <div className="acct-meta"><span>{fmtDate(t.date)} · {sub}</span></div>
       </div>
       <div className="num" style={{ fontWeight: 600, whiteSpace: "nowrap", color: exp ? "var(--text)" : "var(--gain)" }}>
         {exp ? "−" : "+"}{money(t.amount)}
       </div>
-      <button className="mini-btn" title="Delete" aria-label="Delete" onClick={() => { deleteTx(t.id); ui.toast("Transaction removed"); }}>
+      <button
+        className="mini-btn"
+        title="Delete"
+        aria-label="Delete transaction"
+        onClick={(e) => {
+          e.stopPropagation();
+          if (window.confirm("Delete this transaction? This can't be undone.")) {
+            deleteTx(t.id);
+            ui.toast("Transaction removed");
+          }
+        }}
+      >
         <Icon name="trash" />
       </button>
     </div>
@@ -130,7 +156,7 @@ function LogView() {
                 <div className="cat-head" style={{ color: "var(--text-3)", padding: "18px 4px 8px", display: "flex", justifyContent: "space-between" }}>
                   <span>{monthLabel(mk)}</span>
                   <span style={{ textTransform: "none", letterSpacing: 0, fontWeight: 500 }}>
-                    {mRecv ? <><span className="pos">+{money(mRecv)}</span> · </> : null}−{money(mSpent)}
+                    <span className="pos">+{money(mRecv)}</span> · −{money(mSpent)}
                   </span>
                 </div>
                 <div className="card" style={{ padding: "4px 0" }}>{g.map((t) => <TxRow key={t.id} t={t} />)}</div>
@@ -147,7 +173,9 @@ function PersonCard({ p }: { p: Person }) {
   const ui = useUI();
   const settle = useStore((s) => s.settleLoanFull);
   const open = p.loans.filter((l) => loanOutstandingAt(l) > 0).sort((a, b) => (a.date < b.date ? 1 : -1));
-  const settled = p.loans.filter((l) => loanOutstandingAt(l) <= 0);
+  const settled = p.loans
+    .filter((l) => loanOutstandingAt(l) <= 0)
+    .sort((a, b) => ((a.settledDate || "") < (b.settledDate || "") ? 1 : -1));
   let netLabel: string, netCls: string;
   if (Math.abs(p.net) < 1) { netLabel = "Settled up"; netCls = "muted"; }
   else if (p.net > 0) { netLabel = `owes you ${fmt(p.net)}`; netCls = "pos"; }
@@ -233,6 +261,7 @@ function PeopleView() {
           body="Record money you've lent or borrowed and it'll appear here, person by person."
           cta="Record a loan"
           onCta={() => ui.openTxModal("lent")}
+          icon="people"
         />
       ) : (
         <>

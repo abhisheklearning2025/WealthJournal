@@ -5,14 +5,17 @@ class Fmt {
   static bool compact = false;
 }
 
-final NumberFormat _inr =
-    NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
+final NumberFormat _inr = NumberFormat.currency(
+  locale: 'en_IN',
+  symbol: '₹',
+  decimalDigits: 0,
+);
 final NumberFormat _trim = NumberFormat('#,##,##0.##', 'en_IN');
 
 /// fmt(v) = inrFmt.format(round(v))  →  ₹4,20,000
 String fmt(num v) {
   final r = v.round();
-  if (r < 0) return '−${_inr.format(-r)}';
+  if (r < 0) return '-${_inr.format(-r)}';
   return _inr.format(r);
 }
 
@@ -58,15 +61,22 @@ DateTime _parseIso(String iso) {
   return DateTime(int.parse(p[0]), int.parse(p[1]), int.parse(p[2]));
 }
 
+/// Normalizes a plain-date or full-ISO-timestamp string to `YYYY-MM-DD`.
+String normalizeDate(String iso) =>
+    iso.length >= 10 ? iso.substring(0, 10) : iso;
+
 String relDate(String? iso) {
   if (iso == null || iso.isEmpty) return 'never';
   final d = _parseIso(iso);
   final now = DateTime.now();
-  final days = (DateTime(now.year, now.month, now.day)
-              .difference(DateTime(d.year, d.month, d.day))
-              .inMilliseconds ~/
-          86400000)
-      .toInt();
+  final days =
+      (DateTime(
+                now.year,
+                now.month,
+                now.day,
+              ).difference(DateTime(d.year, d.month, d.day)).inMilliseconds ~/
+              86400000)
+          .toInt();
   final realDays = now.difference(d).inMilliseconds ~/ 86400000;
   final dd = realDays < days ? realDays : days;
   if (dd <= 0) return 'today';
@@ -76,7 +86,7 @@ String relDate(String? iso) {
   if (m == 1) return 'a month ago';
   if (m < 12) return '$m months ago';
   final y = dd ~/ 365;
-  return y == 1 ? 'a year ago' : '$y years ago';
+  return y <= 1 ? 'a year ago' : '$y years ago';
 }
 
 final DateFormat _monthFmt = DateFormat('MMM y', 'en_IN');

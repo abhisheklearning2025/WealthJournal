@@ -11,8 +11,9 @@ Loan recomputeLoan(Loan loan) {
   if (loan.outstandingBalance <= 0) {
     loan.status = 'settled';
     if (loan.settledDate == null || loan.settledDate!.isEmpty) {
-      loan.settledDate =
-          loan.repayments.isNotEmpty ? loan.repayments.last.date : todayISO();
+      loan.settledDate = loan.repayments.isNotEmpty
+          ? loan.repayments.last.date
+          : todayISO();
     }
   } else if (repaid > 0) {
     loan.status = 'partial';
@@ -47,9 +48,16 @@ class Totals {
       realEstate,
       receivable,
       payable;
-  Totals(this.totalAssets, this.totalLiabilities, this.netWorth,
-      this.netWorthExHome, this.liquidNetWorth, this.realEstate,
-      this.receivable, this.payable);
+  Totals(
+    this.totalAssets,
+    this.totalLiabilities,
+    this.netWorth,
+    this.netWorthExHome,
+    this.liquidNetWorth,
+    this.realEstate,
+    this.receivable,
+    this.payable,
+  );
 }
 
 class AllocSlice {
@@ -165,7 +173,7 @@ const List<double> MILESTONES = [
   50000000,
   100000000,
   200000000,
-  500000000
+  500000000,
 ];
 
 String mileLabel(double v) => fmtCompact(v);
@@ -177,7 +185,7 @@ class Engine {
 
   bool isStale(Account acc) {
     if (acc.lastUpdated.isEmpty) return true;
-    final d = DateTime.parse('${acc.lastUpdated}T00:00:00');
+    final d = DateTime.parse('${normalizeDate(acc.lastUpdated)}T00:00:00');
     final days = DateTime.now().difference(d).inMilliseconds ~/ 86400000;
     return days > (CADENCE_DAYS[acc.updateCadence] ?? 31);
   }
@@ -222,8 +230,14 @@ class Engine {
     final r = derivedReceivable();
     if (r > 0) map['receivable'] = (map['receivable'] ?? 0) + r;
     var arr = map.entries
-        .map((e) =>
-            AllocSlice(e.key, CATS[e.key]!.label, CATS[e.key]!.color, e.value))
+        .map(
+          (e) => AllocSlice(
+            e.key,
+            CATS[e.key]!.label,
+            CATS[e.key]!.color,
+            e.value,
+          ),
+        )
         .toList();
     arr.sort((x, y) => y.value.compareTo(x.value));
     if (arr.length > 7) {
@@ -331,8 +345,9 @@ class Engine {
 
   List<({String name, double v})> topPeople(List<Tx> list, String kind, int n) {
     final m = <String, double>{};
-    for (final t
-        in list.where((t) => t.kind == kind && t.counterparty.isNotEmpty)) {
+    for (final t in list.where(
+      (t) => t.kind == kind && t.counterparty.isNotEmpty,
+    )) {
       m[t.counterparty] = (m[t.counterparty] ?? 0) + t.amount;
     }
     final arr = m.entries.map((e) => (name: e.key, v: e.value)).toList();
@@ -387,8 +402,9 @@ class Engine {
 
   // ---- dashboard helpers ----
   bool dueForCheckin() {
-    final last =
-        state.lastCheckIn != null ? DateTime.parse('${state.lastCheckIn}T00:00:00') : null;
+    final last = state.lastCheckIn != null
+        ? DateTime.parse('${normalizeDate(state.lastCheckIn!)}T00:00:00')
+        : null;
     if (last == null) return true;
     final days = DateTime.now().difference(last).inMilliseconds ~/ 86400000;
     if (days >= 30) return true;
@@ -447,7 +463,7 @@ class Engine {
         base = snaps.first;
       } else if (spec == 'ytd') {
         final y = DateTime.now().year;
-        base = snapAtOrBefore(snaps, '${y - 1}-12') ?? snaps.first;
+        base = snapAtOrBefore(snaps, '${y - 1}-12');
       } else {
         base = snapAtOrBefore(snaps, shiftMonth(cur.month, -(spec as int)));
       }
@@ -482,10 +498,12 @@ class Engine {
         fromMk = shiftMonth(cur, -((spec as int) - 1));
       }
       final v = state.transactions
-          .where((t) =>
-              t.kind == 'expense' &&
-              t.date.substring(0, 7).compareTo(fromMk) >= 0 &&
-              t.date.substring(0, 7).compareTo(cur) <= 0)
+          .where(
+            (t) =>
+                t.kind == 'expense' &&
+                t.date.substring(0, 7).compareTo(fromMk) >= 0 &&
+                t.date.substring(0, 7).compareTo(cur) <= 0,
+          )
           .fold(0.0, (s, t) => s + t.amount);
       return (label: label, v: v);
     }).toList();
@@ -504,20 +522,31 @@ class Engine {
     final months = PERIODS[period]!.months;
     final closing = snaps.last;
     var opening =
-        snapAtOrBefore(snaps, shiftMonth(closing.month, -months)) ?? snaps.first;
+        snapAtOrBefore(snaps, shiftMonth(closing.month, -months)) ??
+        snaps.first;
     if (opening.month == closing.month) opening = snaps[snaps.length - 2];
-    final prevOpening =
-        snapAtOrBefore(snaps, shiftMonth(opening.month, -months));
+    final prevOpening = snapAtOrBefore(
+      snaps,
+      shiftMonth(opening.month, -months),
+    );
     final change = closing.netWorth - opening.netWorth;
-    final pct = opening.netWorth != 0 ? change / opening.netWorth.abs() * 100 : 0.0;
+    final pct = opening.netWorth != 0
+        ? change / opening.netWorth.abs() * 100
+        : 0.0;
 
     final ao = reconstructAt(snapDate(opening)),
         ac = reconstructAt(snapDate(closing));
     final keys = {...ao.cats.keys, ...ac.cats.keys};
     var movers = keys.map((k) {
       final o = ao.cats[k] ?? 0, c = ac.cats[k] ?? 0;
-      return Mover(k, CATS[k]?.label ?? k, o, c, c - o,
-          o != 0 ? (c - o) / o * 100 : (c > 0 ? 100 : 0));
+      return Mover(
+        k,
+        CATS[k]?.label ?? k,
+        o,
+        c,
+        c - o,
+        o != 0 ? (c - o) / o * 100 : (c > 0 ? 100 : 0),
+      );
     }).toList();
     movers.sort((a, b) => b.delta.abs().compareTo(a.delta.abs()));
     Mover? topDriver;
@@ -533,15 +562,20 @@ class Engine {
     final y1 = snapAtOrBefore(snaps, shiftMonth(closing.month, -12));
     final hasYr = y1 != null && y1.month != closing.month;
     final yrAbs = hasYr ? closing.netWorth - y1.netWorth : 0.0;
-    final yrPct = hasYr && y1.netWorth != 0 ? yrAbs / y1.netWorth.abs() * 100 : 0.0;
+    final yrPct = hasYr && y1.netWorth != 0
+        ? yrAbs / y1.netWorth.abs() * 100
+        : 0.0;
 
     final milesInWindow = milestoneHits()
-        .where((h) =>
-            h.month.compareTo(opening.month) > 0 &&
-            h.month.compareTo(closing.month) <= 0)
+        .where(
+          (h) =>
+              h.month.compareTo(opening.month) > 0 &&
+              h.month.compareTo(closing.month) <= 0,
+        )
         .toList();
-    final crossedLabel =
-        milesInWindow.isNotEmpty ? mileLabel(milesInWindow.last.value) : null;
+    final crossedLabel = milesInWindow.isNotEmpty
+        ? mileLabel(milesInWindow.last.value)
+        : null;
 
     final pLabel = periodLabel(period, closing.month);
     final headline =
@@ -554,7 +588,8 @@ class Engine {
       final drags = movers.where((m) => m.delta < 0).toList()
         ..sort((a, b) => a.delta.compareTo(b.delta));
       if (drags.isNotEmpty) {
-        driverClause = ', mainly your ${drags.first.label.toLowerCase()} easing back';
+        driverClause =
+            ', mainly your ${drags.first.label.toLowerCase()} easing back';
       }
     }
     final s1 =
@@ -566,8 +601,9 @@ class Engine {
     final s4 = hasYr
         ? 'Over the last 12 months you\'re ${yrAbs >= 0 ? 'up' : 'down'} ${fmt(yrAbs.abs())} (${pctStr(yrPct)}).'
         : '';
-    final s5 =
-        crossedLabel != null ? 'You also crossed $crossedLabel during this period.' : '';
+    final s5 = crossedLabel != null
+        ? 'You also crossed $crossedLabel during this period.'
+        : '';
 
     final fromMk = shiftMonth(closing.month, -(months - 1));
     bool inWin(String date) {
@@ -584,46 +620,75 @@ class Engine {
     final winTx = state.transactions.where((t) => inWin(t.date)).toList();
     final spend = sumKind(winTx, 'expense'), income = sumKind(winTx, 'income');
     final prevSpend = sumKind(
-        state.transactions.where((t) => inPrev(t.date)).toList(), 'expense');
+      state.transactions.where((t) => inPrev(t.date)).toList(),
+      'expense',
+    );
     final spendTopCat = topCatLabel(spendByCat(winTx));
-    final spendPct = prevSpend != 0 ? (spend - prevSpend) / prevSpend * 100 : 0.0;
+    final spendPct = prevSpend != 0
+        ? (spend - prevSpend) / prevSpend * 100
+        : 0.0;
     String s6 = '';
     if (spend > 0) {
       final tl = period == 'monthly' ? 'This month' : 'This period';
       s6 =
           '$tl you spent ${fmt(spend)}${prevSpend != 0 ? ' (${pctStr(spendPct)} vs the period before)' : ''}${spendTopCat != null ? ', mostly on ${spendTopCat.toLowerCase()}' : ''}${income > 0 ? ', against ${fmt(income)} received' : ''}.';
     }
-    final lentInWin =
-        loansBy('lent').where((l) => inWin(l.date)).fold(0.0, (s, l) => s + l.amount);
+    final lentInWin = loansBy(
+      'lent',
+    ).where((l) => inWin(l.date)).fold(0.0, (s, l) => s + l.amount);
     final repaidToYou = loansBy('lent').fold(
-        0.0,
-        (s, l) =>
-            s +
-            l.repayments.where((r) => inWin(r.date)).fold(0.0, (a, r) => a + r.amount));
+      0.0,
+      (s, l) =>
+          s +
+          l.repayments
+              .where((r) => inWin(r.date))
+              .fold(0.0, (a, r) => a + r.amount),
+    );
     final owedNow = derivedReceivable(), oweNow = derivedPayable();
     String s7 = '';
     if (lentInWin > 0 || repaidToYou > 0) {
-      s7 = 'You lent ${fmt(lentInWin)} and were repaid ${fmt(repaidToYou)} this period.';
+      s7 =
+          'You lent ${fmt(lentInWin)} and were repaid ${fmt(repaidToYou)} this period.';
     }
     String s8 = '';
     if (owedNow > 0 || oweNow > 0) {
       s8 = 'You\'re currently owed ${fmt(owedNow)} and owe ${fmt(oweNow)}.';
     }
-    final narr =
-        [s1, s2, s3, s4, s5, s6, s7, s8].where((s) => s.isNotEmpty).join(' ');
+    final narr = [
+      s1,
+      s2,
+      s3,
+      s4,
+      s5,
+      s6,
+      s7,
+      s8,
+    ].where((s) => s.isNotEmpty).join(' ');
 
     final obs = <Observation>[];
     if (crossedLabel != null) {
-      obs.add(Observation('good',
-          'You crossed $crossedLabel this period — a quiet milestone worth noting.'));
+      obs.add(
+        Observation(
+          'good',
+          'You crossed $crossedLabel this period — a quiet milestone worth noting.',
+        ),
+      );
     }
     if (pct >= 3) {
-      obs.add(Observation('good',
-          'A strong ${period == 'monthly' ? 'month' : 'period'} — net worth grew ${pctStr(pct)}.'));
+      obs.add(
+        Observation(
+          'good',
+          'A strong ${period == 'monthly' ? 'month' : 'period'} — net worth grew ${pctStr(pct)}.',
+        ),
+      );
     }
     if (ld < 0) {
-      obs.add(Observation('good',
-          'Your debt fell ${fmt(ld.abs())} — steady progress on what you owe.'));
+      obs.add(
+        Observation(
+          'good',
+          'Your debt fell ${fmt(ld.abs())} — steady progress on what you owe.',
+        ),
+      );
     }
     String? topCat;
     double topVal = 0;
@@ -634,29 +699,52 @@ class Engine {
       }
     });
     if (ac.assets > 0 && topVal / ac.assets >= 0.5) {
-      obs.add(Observation('calm',
-          '${CATS[topCat]?.label ?? topCat} makes up ${(topVal / ac.assets * 100).round()}% of your assets — a concentrated position to be aware of.'));
+      obs.add(
+        Observation(
+          'calm',
+          '${CATS[topCat]?.label ?? topCat} makes up ${(topVal / ac.assets * 100).round()}% of your assets — a concentrated position to be aware of.',
+        ),
+      );
     }
     if (ac.assets > 0 && (ac.realEstate + ac.gold) / ac.assets >= 0.55) {
-      obs.add(Observation('note',
-          'Most of your wealth is in property and gold — typical in India, but worth noting for liquidity.'));
+      obs.add(
+        Observation(
+          'note',
+          'Most of your wealth is in property and gold — typical in India, but worth noting for liquidity.',
+        ),
+      );
     }
     final liqShare = closing.netWorth != 0 ? liqNW / closing.netWorth * 100 : 0;
     if (closing.netWorth > 0 && liqShare < 20) {
-      obs.add(Observation('note',
-          'Only about ${liqShare.round()}% of your net worth is easily accessible — fine by design, just good to know.'));
+      obs.add(
+        Observation(
+          'note',
+          'Only about ${liqShare.round()}% of your net worth is easily accessible — fine by design, just good to know.',
+        ),
+      );
     }
     final observations = obs.take(4).toList();
 
-    final prevNWChange =
-        prevOpening != null ? opening.netWorth - prevOpening.netWorth : null;
+    final prevNWChange = prevOpening != null
+        ? opening.netWorth - prevOpening.netWorth
+        : null;
     final comparison = <CmpRow>[
       CmpRow('Net worth', fmt(closing.netWorth), fmt(opening.netWorth)),
-      CmpRow('Total assets', fmt(closing.totalAssets), fmt(opening.totalAssets)),
-      CmpRow('Total liabilities', fmt(closing.totalLiabilities),
-          fmt(opening.totalLiabilities)),
-      CmpRow('Net change', signFull(change),
-          prevNWChange == null ? '—' : signFull(prevNWChange)),
+      CmpRow(
+        'Total assets',
+        fmt(closing.totalAssets),
+        fmt(opening.totalAssets),
+      ),
+      CmpRow(
+        'Total liabilities',
+        fmt(closing.totalLiabilities),
+        fmt(opening.totalLiabilities),
+      ),
+      CmpRow(
+        'Net change',
+        signFull(change),
+        prevNWChange == null ? '—' : signFull(prevNWChange),
+      ),
     ];
 
     return Report(
@@ -708,7 +796,8 @@ class Engine {
     L.add('  Liquid net worth: ${fmt(rep.liqNW)}');
     if (rep.biggestMover != null) {
       L.add(
-          '  Biggest mover: ${rep.biggestMover!.label} (${signFull(rep.biggestMover!.delta)})');
+        '  Biggest mover: ${rep.biggestMover!.label} (${signFull(rep.biggestMover!.delta)})',
+      );
     }
     L.add('');
     L.add('THIS PERIOD vs PREVIOUS');
@@ -727,7 +816,8 @@ class Engine {
       L.add('LEDGER');
       if (rep.spend > 0) {
         L.add(
-            '  Spent this period: ${fmt(rep.spend)}${rep.spendTopCat != null ? ' (mostly ${rep.spendTopCat})' : ''}');
+          '  Spent this period: ${fmt(rep.spend)}${rep.spendTopCat != null ? ' (mostly ${rep.spendTopCat})' : ''}',
+        );
       }
       if (rep.income > 0) L.add('  Received this period: ${fmt(rep.income)}');
       if (rep.owedNow > 0) L.add('  Owed to you: ${fmt(rep.owedNow)}');
@@ -774,21 +864,21 @@ class TxFilter {
     this.from = '',
     this.to = '',
   });
-  TxFilter copyWith(
-          {String? kind,
-          String? cat,
-          String? person,
-          String? q,
-          String? from,
-          String? to}) =>
-      TxFilter(
-        kind: kind ?? this.kind,
-        cat: cat ?? this.cat,
-        person: person ?? this.person,
-        q: q ?? this.q,
-        from: from ?? this.from,
-        to: to ?? this.to,
-      );
+  TxFilter copyWith({
+    String? kind,
+    String? cat,
+    String? person,
+    String? q,
+    String? from,
+    String? to,
+  }) => TxFilter(
+    kind: kind ?? this.kind,
+    cat: cat ?? this.cat,
+    person: person ?? this.person,
+    q: q ?? this.q,
+    from: from ?? this.from,
+    to: to ?? this.to,
+  );
   bool get active =>
       q.isNotEmpty ||
       kind != 'all' ||

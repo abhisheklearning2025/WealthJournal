@@ -8,11 +8,23 @@ export function Icon({ name, className }: { name: keyof typeof ICON; className?:
   return <span className={className} style={{ display: "inline-flex" }} dangerouslySetInnerHTML={{ __html: ICON[name] }} />;
 }
 
-export function EmptyState({ title, body, cta, onCta }: { title: string; body: string; cta: string; onCta: () => void }) {
+export function EmptyState({
+  title,
+  body,
+  cta,
+  onCta,
+  icon = "plus",
+}: {
+  title: string;
+  body: string;
+  cta: string;
+  onCta: () => void;
+  icon?: keyof typeof ICON;
+}) {
   return (
     <div className="card empty">
       <div className="e-mark">
-        <Icon name="plus" />
+        <Icon name={icon} />
       </div>
       <h3>{title}</h3>
       <p>{body}</p>
@@ -83,10 +95,17 @@ export function NavLink({ to, children, className }: { to: string; children: Rea
   const ui = useUI();
   return (
     <a
+      href="#"
       className={className}
       onClick={(e) => {
         e.preventDefault();
         ui.go(to);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === " ") {
+          e.preventDefault();
+          ui.go(to);
+        }
       }}
     >
       {children}

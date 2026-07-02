@@ -39,20 +39,29 @@ export function TrendChart({ pts }: { pts: { y: number; label: string }[] }) {
         </defs>
         <path d={area} fill="url(#g1)" />
         <path d={line} fill="none" stroke="var(--accent)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-        {pts.map((p, i) => (
-          <circle
-            key={i}
-            cx={X(i).toFixed(1)}
-            cy={Y(p.y).toFixed(1)}
-            r={tip && tip.m === p.label ? 4.6 : 3.2}
-            fill="var(--surface)"
-            stroke="var(--accent)"
-            strokeWidth="2"
-            style={{ cursor: "pointer" }}
-            onMouseEnter={() => setTip({ left: (X(i) / W) * 100, top: Y(p.y) - 8, m: p.label, v: esc(fmt(p.y)) })}
-            onMouseLeave={() => setTip(null)}
-          />
-        ))}
+        {pts.map((p, i) => {
+          const show = () => setTip({ left: (X(i) / W) * 100, top: Y(p.y) - 8, m: p.label, v: esc(fmt(p.y)) });
+          return (
+            <circle
+              key={i}
+              cx={X(i).toFixed(1)}
+              cy={Y(p.y).toFixed(1)}
+              r={tip && tip.m === p.label ? 4.6 : 3.2}
+              fill="var(--surface)"
+              stroke="var(--accent)"
+              strokeWidth="2"
+              tabIndex={0}
+              role="button"
+              aria-label={`${p.label}: ${fmt(p.y)}`}
+              style={{ cursor: "pointer" }}
+              onMouseEnter={show}
+              onMouseLeave={() => setTip(null)}
+              onFocus={show}
+              onBlur={() => setTip(null)}
+              onTouchStart={show}
+            />
+          );
+        })}
         {pts.map((p, i) =>
           i % step === 0 || i === pts.length - 1 ? (
             <text

@@ -51,7 +51,7 @@ export function exportCSV(state: AppState) {
         .map(csvCell)
         .join(",") + "\n";
   }
-  csv += "\nLOANS (LENT / BORROWED)\n";
+  csv += "\nLOANS\n";
   csv += "Date,Direction,Counterparty,Amount,Reason,Repaid,Outstanding,Status,Settled Date\n";
   for (const l of state.loans || []) {
     csv +=

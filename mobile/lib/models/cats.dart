@@ -9,8 +9,15 @@ class Cat {
   final bool illiquid;
   final bool exHome;
   final bool derived;
-  const Cat(this.label, this.type, this.cadence, this.color,
-      {this.illiquid = false, this.exHome = false, this.derived = false});
+  const Cat(
+    this.label,
+    this.type,
+    this.cadence,
+    this.color, {
+    this.illiquid = false,
+    this.exHome = false,
+    this.derived = false,
+  });
 }
 
 const Map<String, Cat> CATS = {
@@ -21,11 +28,34 @@ const Map<String, Cat> CATS = {
   'nps': Cat('NPS', 'asset', 'quarterly', Color(0xFF5BA0A0)),
   'mf': Cat('Mutual Funds / SIPs', 'asset', 'monthly', Color(0xFF8C7AA8)),
   'equity': Cat('Direct Equity', 'asset', 'monthly', Color(0xFFA86F8E)),
-  'gold': Cat('Gold (Physical/SGB/Digital)', 'asset', 'quarterly', Color(0xFFBE954C)),
-  'realestate': Cat('Real Estate / Property', 'asset', 'annual', Color(0xFF9A8E6B),
-      illiquid: true, exHome: true),
-  'vehicle': Cat('Vehicles', 'asset', 'annual', Color(0xFF8A9270), illiquid: true),
-  'business': Cat('Business Equity', 'asset', 'quarterly', Color(0xFF6F9277), illiquid: true),
+  'gold': Cat(
+    'Gold (Physical/SGB/Digital)',
+    'asset',
+    'quarterly',
+    Color(0xFFBE954C),
+  ),
+  'realestate': Cat(
+    'Real Estate / Property',
+    'asset',
+    'annual',
+    Color(0xFF9A8E6B),
+    illiquid: true,
+    exHome: true,
+  ),
+  'vehicle': Cat(
+    'Vehicles',
+    'asset',
+    'annual',
+    Color(0xFF8A9270),
+    illiquid: true,
+  ),
+  'business': Cat(
+    'Business Equity',
+    'asset',
+    'quarterly',
+    Color(0xFF6F9277),
+    illiquid: true,
+  ),
   'other_a': Cat('Other', 'asset', 'quarterly', Color(0xFF9AA0A6)),
   'homeloan': Cat('Home Loan', 'liability', 'monthly', Color(0xFFB07C6F)),
   'personal': Cat('Personal Loan', 'liability', 'monthly', Color(0xFFA8746F)),
@@ -34,8 +64,20 @@ const Map<String, Cat> CATS = {
   'bnpl': Cat('BNPL', 'liability', 'monthly', Color(0xFF9C7088)),
   'education': Cat('Education Loan', 'liability', 'monthly', Color(0xFF7E7CA0)),
   'other_l': Cat('Other', 'liability', 'monthly', Color(0xFF9AA0A6)),
-  'receivable': Cat('Money Lent (Receivable)', 'asset', 'monthly', Color(0xFF5E9CA8), derived: true),
-  'payable': Cat('Money Borrowed (Payable)', 'liability', 'monthly', Color(0xFFA88A6F), derived: true),
+  'receivable': Cat(
+    'Money Lent (Receivable)',
+    'asset',
+    'monthly',
+    Color(0xFF5E9CA8),
+    derived: true,
+  ),
+  'payable': Cat(
+    'Money Borrowed (Payable)',
+    'liability',
+    'monthly',
+    Color(0xFFA88A6F),
+    derived: true,
+  ),
 };
 
 final List<String> ASSET_CATS = CATS.keys
@@ -106,10 +148,12 @@ const Map<String, TxCat> TXCAT = {
   'other_income': TxCat('Other', 'income'),
 };
 
-final List<String> EXPENSE_CATS =
-    TXCAT.keys.where((k) => TXCAT[k]!.kind == 'expense').toList();
-final List<String> INCOME_CATS =
-    TXCAT.keys.where((k) => TXCAT[k]!.kind == 'income').toList();
+final List<String> EXPENSE_CATS = TXCAT.keys
+    .where((k) => TXCAT[k]!.kind == 'expense')
+    .toList();
+final List<String> INCOME_CATS = TXCAT.keys
+    .where((k) => TXCAT[k]!.kind == 'income')
+    .toList();
 
 String txCatLabel(String? k) =>
     TXCAT[k]?.label ?? (k == null || k.isEmpty ? 'Uncategorised' : k);

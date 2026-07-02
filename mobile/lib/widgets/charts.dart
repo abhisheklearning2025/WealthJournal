@@ -30,105 +30,135 @@ class _TrendChartState extends State<TrendChart> {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 18),
         child: Text(
-            "Your trend line appears once you've saved a couple of monthly check-ins.",
-            style: TextStyle(color: c.text2)),
-      );
-    }
-    return LayoutBuilder(builder: (context, cons) {
-      final w = cons.maxWidth;
-      final h = widget.height;
-      const padL = 8.0, padR = 8.0, padT = 18.0, padB = 26.0;
-      final ys = widget.points.map((p) => p.y).toList();
-      double mn = ys.reduce(min), mx = ys.reduce(max);
-      if (mn == mx) {
-        mn -= 1;
-        mx += 1;
-      }
-      final range = mx - mn, pad = range * 0.18;
-      mn -= pad;
-      mx += pad;
-      double xAt(int i) =>
-          padL + (i / (widget.points.length - 1)) * (w - padL - padR);
-      double yAt(double v) =>
-          padT + (1 - (v - mn) / (mx - mn)) * (h - padT - padB);
-
-      return GestureDetector(
-        onTapDown: (d) {
-          final x = d.localPosition.dx;
-          int best = 0;
-          double bd = double.infinity;
-          for (int i = 0; i < widget.points.length; i++) {
-            final dd = (xAt(i) - x).abs();
-            if (dd < bd) {
-              bd = dd;
-              best = i;
-            }
-          }
-          setState(() => sel = best);
-        },
-        child: SizedBox(
-          width: w,
-          height: h,
-          child: CustomPaint(
-            painter: _TrendPainter(
-              points: widget.points,
-              xAt: xAt,
-              yAt: yAt,
-              accent: c.accent,
-              surface: c.surface,
-              text3: c.text3,
-              h: h,
-              padL: padL,
-              padB: padB,
-              sel: sel,
-            ),
-            foregroundPainter: null,
-            child: sel != null
-                ? _Tooltip(
-                    x: xAt(sel!),
-                    y: yAt(widget.points[sel!].y),
-                    month: widget.points[sel!].label,
-                    value: widget.points[sel!].valueText,
-                  )
-                : null,
-          ),
+          "Your trend line appears once you've saved a couple of monthly check-ins.",
+          style: TextStyle(color: c.text2),
         ),
       );
-    });
+    }
+    return LayoutBuilder(
+      builder: (context, cons) {
+        final w = cons.maxWidth;
+        final h = widget.height;
+        const padL = 8.0, padR = 8.0, padT = 18.0, padB = 26.0;
+        final ys = widget.points.map((p) => p.y).toList();
+        double mn = ys.reduce(min), mx = ys.reduce(max);
+        if (mn == mx) {
+          mn -= 1;
+          mx += 1;
+        }
+        final range = mx - mn, pad = range * 0.18;
+        mn -= pad;
+        mx += pad;
+        double xAt(int i) =>
+            padL + (i / (widget.points.length - 1)) * (w - padL - padR);
+        double yAt(double v) =>
+            padT + (1 - (v - mn) / (mx - mn)) * (h - padT - padB);
+
+        final summary =
+            'Line chart of ${widget.points.length} points, from ${widget.points.first.valueText} in ${widget.points.first.label} to ${widget.points.last.valueText} in ${widget.points.last.label}.';
+
+        return Semantics(
+          label: summary,
+          child: GestureDetector(
+            onTapDown: (d) {
+              final x = d.localPosition.dx;
+              int best = 0;
+              double bd = double.infinity;
+              for (int i = 0; i < widget.points.length; i++) {
+                final dd = (xAt(i) - x).abs();
+                if (dd < bd) {
+                  bd = dd;
+                  best = i;
+                }
+              }
+              setState(() => sel = (sel == best) ? null : best);
+            },
+            child: SizedBox(
+              width: w,
+              height: h,
+              child: CustomPaint(
+                painter: _TrendPainter(
+                  points: widget.points,
+                  xAt: xAt,
+                  yAt: yAt,
+                  accent: c.accent,
+                  surface: c.surface,
+                  text3: c.text3,
+                  h: h,
+                  padL: padL,
+                  padB: padB,
+                  sel: sel,
+                ),
+                foregroundPainter: null,
+                child: sel != null
+                    ? _Tooltip(
+                        x: xAt(sel!),
+                        y: yAt(widget.points[sel!].y),
+                        month: widget.points[sel!].label,
+                        value: widget.points[sel!].valueText,
+                        maxWidth: w,
+                      )
+                    : null,
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 }
 
 class _Tooltip extends StatelessWidget {
-  final double x, y;
+  final double x, y, maxWidth;
   final String month, value;
-  const _Tooltip(
-      {required this.x, required this.y, required this.month, required this.value});
+  const _Tooltip({
+    required this.x,
+    required this.y,
+    required this.month,
+    required this.value,
+    required this.maxWidth,
+  });
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Stack(children: [
-      Positioned(
-        left: x - 60,
-        top: (y - 52).clamp(0, 9999).toDouble(),
-        width: 120,
-        child: Align(
-          alignment: Alignment.center,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-            decoration: BoxDecoration(
-                color: c.text, borderRadius: BorderRadius.circular(8)),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(month,
-                  style: TextStyle(
-                      color: c.bg.withValues(alpha: 0.7), fontSize: 10.5)),
-              Text(value,
-                  style: TextStyle(color: c.bg, fontSize: 12),
-                  textAlign: TextAlign.center),
-            ]),
+    const tw = 120.0;
+    final maxLeft = (maxWidth - tw).clamp(0.0, double.infinity);
+    final left = (x - tw / 2).clamp(0.0, maxLeft);
+    return Stack(
+      children: [
+        Positioned(
+          left: left,
+          top: (y - 52).clamp(0, 9999).toDouble(),
+          width: tw,
+          child: IgnorePointer(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+              decoration: BoxDecoration(
+                color: c.text,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    month,
+                    style: TextStyle(
+                      color: c.bg.withValues(alpha: 0.7),
+                      fontSize: 10.5,
+                    ),
+                  ),
+                  Text(
+                    value,
+                    style: TextStyle(color: c.bg, fontSize: 12),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 }
 
@@ -190,12 +220,13 @@ class _TrendPainter extends CustomPainter {
       final x = xAt(i), y = yAt(points[i].y);
       canvas.drawCircle(Offset(x, y), r, Paint()..color = surface);
       canvas.drawCircle(
-          Offset(x, y),
-          r,
-          Paint()
-            ..color = accent
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2);
+        Offset(x, y),
+        r,
+        Paint()
+          ..color = accent
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
     }
     // x labels
     final step = (points.length / 5).ceil();
@@ -203,8 +234,9 @@ class _TrendPainter extends CustomPainter {
       if (i % step == 0 || i == points.length - 1) {
         final tp = TextPainter(
           text: TextSpan(
-              text: points[i].label,
-              style: TextStyle(color: text3, fontSize: 11)),
+            text: points[i].label,
+            style: TextStyle(color: text3, fontSize: 11),
+          ),
           textDirection: TextDirection.ltr,
         )..layout();
         double tx = xAt(i);
@@ -221,7 +253,8 @@ class _TrendPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _TrendPainter old) => old.sel != sel || old.points != points;
+  bool shouldRepaint(covariant _TrendPainter old) =>
+      old.sel != sel || old.points != points;
 }
 
 /// Donut chart with center value + legend.
@@ -237,71 +270,90 @@ class Donut extends StatelessWidget {
     if (total <= 0) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Text("Add some assets to see how they're spread.",
-            style: TextStyle(color: c.text2)),
+        child: Text(
+          "Add some assets to see how they're spread.",
+          style: TextStyle(color: c.text2),
+        ),
       );
     }
-    return Wrap(
-      spacing: 20,
-      runSpacing: 16,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        SizedBox(
-          width: 140,
-          height: 140,
-          child: CustomPaint(
-            painter: _DonutPainter(slices, total, c),
-            child: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text('Net worth',
-                      style: TextStyle(color: c.text3, fontSize: 10)),
-                  Text(fmtCompact(centerVal),
+    final summary =
+        'Asset allocation donut chart: ${slices.map((s) => '${s.label} ${(s.value / total * 100).round()}%').join(', ')}.';
+    return Semantics(
+      label: summary,
+      child: Wrap(
+        spacing: 20,
+        runSpacing: 16,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          SizedBox(
+            width: 140,
+            height: 140,
+            child: CustomPaint(
+              painter: _DonutPainter(slices, total, c),
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Net worth',
+                      style: TextStyle(color: c.text3, fontSize: 10),
+                    ),
+                    Text(
+                      fmtCompact(centerVal),
                       style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          fontFeatures: const [FontFeature.tabularFigures()])),
-                ],
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-        ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 150, maxWidth: 260),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: slices.map((s) {
-              final pc = (s.value / total * 100).round();
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4.5),
-                child: Row(
-                  children: [
-                    Container(
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 150, maxWidth: 260),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: slices.map((s) {
+                final pc = (s.value / total * 100).round();
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4.5),
+                  child: Row(
+                    children: [
+                      Container(
                         width: 9,
                         height: 9,
                         decoration: BoxDecoration(
-                            color: s.color,
-                            borderRadius: BorderRadius.circular(3))),
-                    const SizedBox(width: 9),
-                    Expanded(
-                        child: Text(s.label,
-                            overflow: TextOverflow.ellipsis,
-                            style:
-                                TextStyle(color: c.text2, fontSize: 13.5))),
-                    const SizedBox(width: 8),
-                    Text('$pc%',
+                          color: s.color,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Text(
+                          s.label,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: c.text2, fontSize: 13.5),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        '$pc%',
                         style: const TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            fontFeatures: [FontFeature.tabularFigures()])),
-                  ],
-                ),
-              );
-            }).toList(),
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -356,11 +408,16 @@ class LineChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return SizedBox(
-      height: height,
-      width: double.infinity,
-      child: CustomPaint(
-        painter: _LinePainter(series, dashed, color, labels, c.text3, height),
+    return Semantics(
+      label: series.isEmpty
+          ? 'Line chart, no data yet.'
+          : 'Line chart of ${series.length} points, from ${money(series.first)} to ${money(series.last)}.',
+      child: SizedBox(
+        height: height,
+        width: double.infinity,
+        child: CustomPaint(
+          painter: _LinePainter(series, dashed, color, labels, c.text3, height),
+        ),
       ),
     );
   }
@@ -373,7 +430,14 @@ class _LinePainter extends CustomPainter {
   final List<String> labels;
   final Color text3;
   final double h;
-  _LinePainter(this.series, this.dashed, this.color, this.labels, this.text3, this.h);
+  _LinePainter(
+    this.series,
+    this.dashed,
+    this.color,
+    this.labels,
+    this.text3,
+    this.h,
+  );
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -388,8 +452,11 @@ class _LinePainter extends CustomPainter {
     mn -= pad;
     mx += pad;
     double xAt(int i) =>
-        padL + (series.length > 1 ? i / (series.length - 1) : 0) * (size.width - padL - padR);
-    double yAt(double v) => padT + (1 - (v - mn) / (mx - mn)) * (size.height - padT - padB);
+        padL +
+        (series.length > 1 ? i / (series.length - 1) : 0) *
+            (size.width - padL - padR);
+    double yAt(double v) =>
+        padT + (1 - (v - mn) / (mx - mn)) * (size.height - padT - padB);
 
     Path pathOf(List<double> vals) {
       final p = Path();
@@ -432,7 +499,9 @@ class _LinePainter extends CustomPainter {
       if (i % step == 0 || i == labels.length - 1) {
         final tp = TextPainter(
           text: TextSpan(
-              text: labels[i], style: TextStyle(color: text3, fontSize: 11)),
+            text: labels[i],
+            style: TextStyle(color: text3, fontSize: 11),
+          ),
           textDirection: TextDirection.ltr,
         )..layout();
         double tx = xAt(i);
@@ -474,11 +543,14 @@ class CashflowChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return SizedBox(
-      height: 190,
-      width: double.infinity,
-      child: CustomPaint(
-        painter: _CashflowPainter(net, labels, c),
+    final positive = net.where((v) => v >= 0).length;
+    return Semantics(
+      label:
+          'Cash flow chart over ${net.length} months; net was positive in $positive of them.',
+      child: SizedBox(
+        height: 190,
+        width: double.infinity,
+        child: CustomPaint(painter: _CashflowPainter(net, labels, c)),
       ),
     );
   }
@@ -503,11 +575,19 @@ class _CashflowPainter extends CustomPainter {
     mn -= pad;
     mx += pad;
     double xAt(int i) =>
-        padL + (net.length > 1 ? i / (net.length - 1) : 0) * (size.width - padL - padR);
-    double yAt(double v) => padT + (1 - (v - mn) / (mx - mn)) * (size.height - padT - padB);
+        padL +
+        (net.length > 1 ? i / (net.length - 1) : 0) *
+            (size.width - padL - padR);
+    double yAt(double v) =>
+        padT + (1 - (v - mn) / (mx - mn)) * (size.height - padT - padB);
     final zeroY = yAt(0);
-    canvas.drawLine(Offset(padL, zeroY), Offset(size.width - padR, zeroY),
-        Paint()..color = c.divider2..strokeWidth = 1);
+    canvas.drawLine(
+      Offset(padL, zeroY),
+      Offset(size.width - padR, zeroY),
+      Paint()
+        ..color = c.divider2
+        ..strokeWidth = 1,
+    );
     final p = Path();
     for (int i = 0; i < net.length; i++) {
       if (i == 0) {
@@ -517,25 +597,38 @@ class _CashflowPainter extends CustomPainter {
       }
     }
     canvas.drawPath(
-        p,
-        Paint()
-          ..color = c.accent
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.4
-          ..strokeCap = StrokeCap.round
-          ..strokeJoin = StrokeJoin.round);
+      p,
+      Paint()
+        ..color = c.accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
     for (int i = 0; i < net.length; i++) {
       final col = net[i] >= 0 ? c.gain : c.decline;
-      canvas.drawCircle(Offset(xAt(i), yAt(net[i])), 2.6, Paint()..color = c.surface);
-      canvas.drawCircle(Offset(xAt(i), yAt(net[i])), 2.6,
-          Paint()..color = col..style = PaintingStyle.stroke..strokeWidth = 2);
+      canvas.drawCircle(
+        Offset(xAt(i), yAt(net[i])),
+        2.6,
+        Paint()..color = c.surface,
+      );
+      canvas.drawCircle(
+        Offset(xAt(i), yAt(net[i])),
+        2.6,
+        Paint()
+          ..color = col
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
     }
     final step = (labels.length / 5).ceil();
     for (int i = 0; i < labels.length; i++) {
       if (i % step == 0 || i == labels.length - 1) {
         final tp = TextPainter(
           text: TextSpan(
-              text: labels[i], style: TextStyle(color: c.text3, fontSize: 11)),
+            text: labels[i],
+            style: TextStyle(color: c.text3, fontSize: 11),
+          ),
           textDirection: TextDirection.ltr,
         )..layout();
         double tx = xAt(i);
@@ -562,10 +655,14 @@ class Sparkline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (vals.length < 2) return const SizedBox.shrink();
-    return SizedBox(
-      height: 44,
-      width: double.infinity,
-      child: CustomPaint(painter: _SparkPainter(vals, color)),
+    return Semantics(
+      label:
+          'Sparkline of ${vals.length} points, from ${money(vals.first)} to ${money(vals.last)}.',
+      child: SizedBox(
+        height: 44,
+        width: double.infinity,
+        child: CustomPaint(painter: _SparkPainter(vals, color)),
+      ),
     );
   }
 }
@@ -592,13 +689,14 @@ class _SparkPainter extends CustomPainter {
       }
     }
     canvas.drawPath(
-        p,
-        Paint()
-          ..color = color
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2
-          ..strokeCap = StrokeCap.round
-          ..strokeJoin = StrokeJoin.round);
+      p,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
   }
 
   @override

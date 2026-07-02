@@ -11,7 +11,8 @@ AppState seed() {
   String fmtLocal(DateTime dt) =>
       '${dt.year}-${_pad2(dt.month)}-${_pad2(dt.day)}';
   String back(int mo) => fmtLocal(DateTime(now.year, now.month - mo, 12));
-  String d(int mo, int day) => fmtLocal(DateTime(now.year, now.month - mo, day));
+  String d(int mo, int day) =>
+      fmtLocal(DateTime(now.year, now.month - mo, day));
 
   List<ValuePoint> hist(double base, double growth, double vol) {
     final out = <ValuePoint>[];
@@ -22,8 +23,15 @@ AppState seed() {
     return out;
   }
 
-  Account acc(String name, String cat, double growth, double vol,
-      {required double base, String institution = '', String notes = ''}) {
+  Account acc(
+    String name,
+    String cat,
+    double growth,
+    double vol, {
+    required double base,
+    String institution = '',
+    String notes = '',
+  }) {
     final h = hist(base, growth, vol);
     final c = CATS[cat]!;
     return Account(
@@ -44,59 +52,96 @@ AppState seed() {
   }
 
   final accounts = <Account>[
-    acc('HDFC Savings', 'cash', 0.005, 0.03,
-        base: 420000, institution: 'HDFC Bank'),
-    acc('SBI Fixed Deposit', 'fd', 0.006, 0.001,
-        base: 600000, institution: 'State Bank of India'),
-    acc('Parag Parikh Flexi Cap', 'mf', 0.013, 0.05,
-        base: 1180000, institution: 'PPFAS', notes: 'Monthly SIP ₹25,000'),
+    acc(
+      'HDFC Savings',
+      'cash',
+      0.005,
+      0.03,
+      base: 420000,
+      institution: 'HDFC Bank',
+    ),
+    acc(
+      'SBI Fixed Deposit',
+      'fd',
+      0.006,
+      0.001,
+      base: 600000,
+      institution: 'State Bank of India',
+    ),
+    acc(
+      'Parag Parikh Flexi Cap',
+      'mf',
+      0.013,
+      0.05,
+      base: 1180000,
+      institution: 'PPFAS',
+      notes: 'Monthly SIP ₹25,000',
+    ),
     acc('PPF', 'ppf', 0.006, 0.0, base: 740000, institution: 'Post Office'),
     acc('Sovereign Gold Bonds', 'gold', 0.009, 0.04, base: 310000),
-    acc('HDFC Home Loan', 'homeloan', -0.004, 0.0,
-        base: 3850000, institution: 'HDFC', notes: '22 yrs left'),
-    acc('Whitefield Flat', 'realestate', 0.003, 0.0,
-        base: 9200000, notes: '2BHK, self-occupied'),
+    acc(
+      'HDFC Home Loan',
+      'homeloan',
+      -0.004,
+      0.0,
+      base: 3850000,
+      institution: 'HDFC',
+      notes: '22 yrs left',
+    ),
+    acc(
+      'Whitefield Flat',
+      'realestate',
+      0.003,
+      0.0,
+      base: 9200000,
+      notes: '2BHK, self-occupied',
+    ),
   ];
 
   final loans = <Loan>[
-    recomputeLoan(Loan(
-      id: uid(),
-      date: d(3, 8),
-      direction: 'lent',
-      counterparty: 'Rohan',
-      amount: 50000,
-      reason: 'Medical emergency',
-      repayments: [Repayment(d(1, 12), 20000, 'First instalment')],
-    )),
-    recomputeLoan(Loan(
-      id: uid(),
-      date: d(5, 2),
-      direction: 'borrowed',
-      counterparty: 'Dad',
-      amount: 100000,
-      reason: 'Car down payment',
-      repayments: [Repayment(d(2, 5), 25000, '')],
-    )),
-    recomputeLoan(Loan(
-      id: uid(),
-      date: d(4, 18),
-      direction: 'lent',
-      counterparty: 'Meera',
-      amount: 15000,
-      reason: 'Trip booking',
-      repayments: [Repayment(d(3, 20), 15000, 'Settled in full')],
-    )),
+    recomputeLoan(
+      Loan(
+        id: uid(),
+        date: d(3, 8),
+        direction: 'lent',
+        counterparty: 'Rohan',
+        amount: 50000,
+        reason: 'Medical emergency',
+        repayments: [Repayment(d(1, 12), 20000, 'First instalment')],
+      ),
+    ),
+    recomputeLoan(
+      Loan(
+        id: uid(),
+        date: d(5, 2),
+        direction: 'borrowed',
+        counterparty: 'Dad',
+        amount: 100000,
+        reason: 'Car down payment',
+        repayments: [Repayment(d(2, 5), 25000, '')],
+      ),
+    ),
+    recomputeLoan(
+      Loan(
+        id: uid(),
+        date: d(4, 18),
+        direction: 'lent',
+        counterparty: 'Meera',
+        amount: 15000,
+        reason: 'Trip booking',
+        repayments: [Repayment(d(3, 20), 15000, 'Settled in full')],
+      ),
+    ),
   ];
 
-  double loanOutAt(String dir, String dISO) => loans
-      .where((l) => l.direction == dir)
-      .fold(0.0, (s, l) {
-    if (l.date.compareTo(dISO) > 0) return s;
-    final repaid = l.repayments
-        .where((r) => r.date.compareTo(dISO) <= 0)
-        .fold(0.0, (a, r) => a + r.amount);
-    return s + max(0, l.amount - repaid);
-  });
+  double loanOutAt(String dir, String dISO) =>
+      loans.where((l) => l.direction == dir).fold(0.0, (s, l) {
+        if (l.date.compareTo(dISO) > 0) return s;
+        final repaid = l.repayments
+            .where((r) => r.date.compareTo(dISO) <= 0)
+            .fold(0.0, (a, r) => a + r.amount);
+        return s + max(0, l.amount - repaid);
+      });
 
   final snaps = <Snapshot>[];
   for (int i = 0; i < 8; i++) {
@@ -116,42 +161,62 @@ AppState seed() {
     final nw = a - l;
     final prev = i > 0 ? snaps[i - 1] : null;
     final dt = DateTime.parse(dateForMonth);
-    snaps.add(Snapshot(
-      month: monthKeyOf(dt),
-      date: dateForMonth,
-      totalAssets: a,
-      totalLiabilities: l,
-      netWorth: nw,
-      netWorthExHome: nw - re,
-      change: prev != null ? nw - prev.netWorth : 0,
-      changePct: prev != null && prev.netWorth != 0
-          ? (nw - prev.netWorth) / prev.netWorth.abs() * 100
-          : 0,
-      note: i == 5 ? 'Bonus credited; topped up SIP' : '',
-    ));
+    snaps.add(
+      Snapshot(
+        month: monthKeyOf(dt),
+        date: dateForMonth,
+        totalAssets: a,
+        totalLiabilities: l,
+        netWorth: nw,
+        netWorthExHome: nw - re,
+        change: prev != null ? nw - prev.netWorth : 0,
+        changePct: prev != null && prev.netWorth != 0
+            ? (nw - prev.netWorth) / prev.netWorth.abs() * 100
+            : 0,
+        note: i == 5 ? 'Bonus credited; topped up SIP' : '',
+      ),
+    );
   }
 
   final tx = <Tx>[];
-  void t(String date, String kind, double amount, String category,
-      String description,
-      [String counterparty = '']) {
-    tx.add(Tx(
-      id: uid(),
-      date: date,
-      kind: kind,
-      amount: amount,
-      category: category,
-      description: description,
-      counterparty: counterparty,
-    ));
+  void t(
+    String date,
+    String kind,
+    double amount,
+    String category,
+    String description, [
+    String counterparty = '',
+  ]) {
+    tx.add(
+      Tx(
+        id: uid(),
+        date: date,
+        kind: kind,
+        amount: amount,
+        category: category,
+        description: description,
+        counterparty: counterparty,
+      ),
+    );
   }
 
   for (int mo = 4; mo >= 0; mo--) {
     t(d(mo, 1), 'income', 185000, 'salary', 'Monthly salary', 'Acme Corp');
     t(d(mo, 3), 'expense', 24500, 'rent', 'Flat rent', 'Landlord');
-    t(d(mo, 5), 'expense', 2300 + (mo * 60), 'utilities', 'Electricity & water');
-    t(d(mo, 7), 'expense', 8200 + (mo * 120), 'groceries',
-        'BigBasket + local kirana');
+    t(
+      d(mo, 5),
+      'expense',
+      2300 + (mo * 60),
+      'utilities',
+      'Electricity & water',
+    );
+    t(
+      d(mo, 7),
+      'expense',
+      8200 + (mo * 120),
+      'groceries',
+      'BigBasket + local kirana',
+    );
     t(d(mo, 11), 'expense', 3100, 'fuel', 'Petrol');
     t(d(mo, 14), 'expense', 1900 + (mo * 90), 'dining', 'Weekend eating out');
     t(d(mo, 16), 'expense', 6000, 'emi', 'Home loan EMI extra', 'HDFC');
@@ -160,7 +225,14 @@ AppState seed() {
       t(d(mo, 21), 'expense', 4200, 'shopping', 'Clothes & essentials');
     }
     if (mo == 2) {
-      t(d(mo, 9), 'income', 42000, 'freelance', 'Design project', 'Side client');
+      t(
+        d(mo, 9),
+        'income',
+        42000,
+        'freelance',
+        'Design project',
+        'Side client',
+      );
     }
     if (mo == 1) {
       t(d(mo, 24), 'expense', 12500, 'health', 'Dental work', 'Apollo');

@@ -15,6 +15,7 @@ function AcctRow({ a }: { a: Account }) {
   const markUpdated = useStore((s) => s.markUpdated);
   const [val, setVal] = useState(fmt(a.currentValue));
   const focused = useRef(false);
+  const cancelled = useRef(false);
   const stale = isStale(a);
   const c = CATS[a.category];
 
@@ -43,9 +44,20 @@ function AcctRow({ a }: { a: Account }) {
             requestAnimationFrame(() => e.target.select());
           }}
           onChange={(e) => setVal(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+            else if (e.key === "Escape") {
+              cancelled.current = true;
+              setVal(fmt(a.currentValue));
+              (e.target as HTMLInputElement).blur();
+            }
+          }}
           onBlur={() => {
             focused.current = false;
+            if (cancelled.current) {
+              cancelled.current = false;
+              return;
+            }
             const nv = parseNum(val);
             if (nv !== a.currentValue) {
               commit(a.id, nv);
@@ -113,7 +125,7 @@ function Group({ type }: { type: "asset" | "liability" }) {
             </span>
             {CATS[c].label}
           </div>
-          {state.accounts.filter((a) => a.category === c).map((a) => <AcctRow key={a.id} a={a} />)}
+          {state.accounts.filter((a) => a.category === c).map((a) => <AcctRow key={a.id + ":" + a.currentValue} a={a} />)}
         </div>
       ))}
       {derivedAmt > 0 && <DerivedRow cat={derivedCat} amt={derivedAmt} />}

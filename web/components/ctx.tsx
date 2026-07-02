@@ -10,6 +10,7 @@ export interface ModalState {
   editingId?: string | null;
   txType?: string;
   loanId?: string;
+  editingTxId?: string | null;
 }
 
 export interface UICtx {
@@ -25,6 +26,7 @@ export interface UICtx {
   setTxFilter: (f: TxFilter) => void;
   openAccountModal: (id?: string | null) => void;
   openTxModal: (type: string, loanId?: string) => void;
+  openEditTxModal: (id: string) => void;
   closeModal: () => void;
   toast: (msg: string) => void;
 }

@@ -1,12 +1,14 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useStore } from "@/lib/store";
 import { useAppState, useUI } from "./ctx";
 import { ordinal } from "@/lib/format";
 import { exportJSON, exportCSV } from "@/lib/io";
+import { isValidState } from "@/lib/migrate";
 import { Icon, ViewTitle } from "./ui";
-import type { AppState } from "@/types";
+
+const PRE_IMPORT_BACKUP_KEY = "networth.v1.before-import";
 
 export default function Settings() {
   const state = useAppState();
@@ -15,26 +17,31 @@ export default function Settings() {
   const replace = useStore((s) => s.replace);
   const wipeAll = useStore((s) => s.wipeAll);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [importError, setImportError] = useState<string | null>(null);
   const s = state.settings;
 
   function onImport(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    setImportError(null);
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const data = JSON.parse(String(reader.result)) as AppState;
-        if (!data || !Array.isArray(data.accounts)) throw new Error("Not a valid backup");
+        const data = JSON.parse(String(reader.result));
+        if (!isValidState(data)) throw new Error("Shape mismatch");
         if (!window.confirm("Replace all current data with this backup? Your existing data will be overwritten.")) {
           if (fileRef.current) fileRef.current.value = "";
           return;
         }
+        try {
+          localStorage.setItem(PRE_IMPORT_BACKUP_KEY, JSON.stringify(useStore.getState().state));
+        } catch {}
         replace(data);
         document.documentElement.setAttribute("data-theme", useStore.getState().state.settings.theme || "light");
         ui.go("dashboard");
         ui.toast("Backup restored");
-      } catch (err) {
-        alert("Couldn't read that file — it doesn't look like a Net Worth backup.\n\n" + (err as Error).message);
+      } catch {
+        setImportError("Couldn't read that file — it doesn't look like a Net Worth backup.");
       }
       if (fileRef.current) fileRef.current.value = "";
     };
@@ -92,6 +99,7 @@ export default function Settings() {
           <button className="btn block" onClick={() => fileRef.current?.click()}>Import JSON · restore from backup</button>
           <button className="btn block" onClick={() => { exportCSV(state); ui.toast("CSV downloaded"); }}>Export CSV · accounts &amp; snapshots</button>
         </div>
+        {importError && <p className="help-line" role="alert" style={{ color: "var(--decline)", marginTop: 10 }}>{importError}</p>}
         <input ref={fileRef} type="file" accept="application/json,.json" style={{ display: "none" }} onChange={onImport} />
       </div>
 

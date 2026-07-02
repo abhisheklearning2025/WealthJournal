@@ -1,14 +1,27 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-OverlayEntry? _current;
+class _ToastHandle {
+  final OverlayEntry entry;
+  bool removed = false;
+  _ToastHandle(this.entry);
+  void dispose() {
+    if (!removed) {
+      removed = true;
+      entry.remove();
+    }
+  }
+}
+
+_ToastHandle? _current;
 
 /// Pill toast at bottom-center, shows ~1.9s (matches `.toast`).
 void showToast(BuildContext context, String msg) {
   final overlay = Overlay.maybeOf(context);
   if (overlay == null) return;
   final c = context.c;
-  _current?.remove();
+  _current?.dispose();
+  _current = null;
   final entry = OverlayEntry(
     builder: (ctx) => Positioned(
       left: 0,
@@ -25,30 +38,33 @@ void showToast(BuildContext context, String msg) {
                 borderRadius: BorderRadius.circular(999),
                 boxShadow: [
                   BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.12),
-                      blurRadius: 20,
-                      offset: const Offset(0, 6)),
+                    color: Colors.black.withValues(alpha: 0.12),
+                    blurRadius: 20,
+                    offset: const Offset(0, 6),
+                  ),
                 ],
               ),
-              child: Text(msg,
-                  style: TextStyle(
-                      color: c.bg,
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w500)),
+              child: Text(
+                msg,
+                style: TextStyle(
+                  color: c.bg,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
             ),
           ),
         ),
       ),
     ),
   );
-  _current = entry;
+  final handle = _ToastHandle(entry);
+  _current = handle;
   overlay.insert(entry);
   Future.delayed(const Duration(milliseconds: 1900), () {
-    if (_current == entry) {
-      entry.remove();
+    handle.dispose();
+    if (_current == handle) {
       _current = null;
-    } else {
-      entry.remove();
     }
   });
 }

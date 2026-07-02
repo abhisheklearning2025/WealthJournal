@@ -90,8 +90,8 @@ export default function AccountModal({ editingId, onClose }: { editingId: string
   }
 
   return (
-    <div className="modal" role="dialog" aria-modal="true">
-      <h3>{a ? "Edit account" : "Add account"}</h3>
+    <div className="modal" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
+      <h3 id="account-modal-title">{a ? "Edit account" : "Add account"}</h3>
       <div className={"field" + (nameErr ? " invalid" : "")}>
         <label htmlFor="m-name">Name</label>
         <input className="input" id="m-name" value={name} autoComplete="off" onChange={(e) => setName(e.target.value)} autoFocus />

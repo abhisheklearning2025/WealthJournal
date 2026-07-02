@@ -402,7 +402,7 @@ function LendBorrowCard() {
   const pay = derivedPayable();
   const lentPpl = peopleLedger().filter((p) => p.lent > 0).slice(0, 3);
   const owePpl = peopleLedger().filter((p) => p.borrowed > 0).slice(0, 3);
-  if (recv <= 0 && pay <= 0 && !(state.loans || []).length) return <CardEmpty title="Receivables &amp; payables" msg="Record a loan to see who owes you and whom you owe." />;
+  if (recv <= 0 && pay <= 0 && !(state.loans || []).length) return <CardEmpty title="Outstanding" msg="Record a loan to see who owes you and whom you owe." />;
   return (
     <div className="card">
       <div className="section-h"><h2>Outstanding</h2></div>
@@ -477,7 +477,7 @@ export default function Trends() {
     return (
       <>
         <ViewTitle title="Trends" sub="A quiet look back — your written report first, then the numbers behind it." />
-        <EmptyState title="Not enough history yet" body="Save a couple of monthly check-ins and your report and trends will appear here." cta="Start a check-in" onCta={() => ui.go("checkin")} />
+        <EmptyState title="Not enough history yet" body="Save a couple of monthly check-ins and your report and trends will appear here." cta="Start a check-in" onCta={() => ui.go("checkin")} icon="hist" />
       </>
     );
   }

@@ -42,11 +42,12 @@ class ModalFrame extends StatelessWidget {
   final String title;
   final List<Widget> children;
   final bool bottomSheet;
-  const ModalFrame(
-      {super.key,
-      required this.title,
-      required this.children,
-      this.bottomSheet = true});
+  const ModalFrame({
+    super.key,
+    required this.title,
+    required this.children,
+    this.bottomSheet = true,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -60,7 +61,8 @@ class ModalFrame extends StatelessWidget {
             : const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.92),
+        maxHeight: MediaQuery.of(context).size.height * 0.92,
+      ),
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(22),
         child: Column(
@@ -69,9 +71,13 @@ class ModalFrame extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.only(bottom: 18),
-              child: Text(title,
-                  style: const TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.w600)),
+              child: Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
             ...children,
           ],
@@ -86,13 +92,22 @@ Widget fieldLabel(BuildContext context, String text) {
   final c = context.c;
   return Padding(
     padding: const EdgeInsets.only(bottom: 6),
-    child: Text(text,
-        style: TextStyle(
-            fontSize: 13, fontWeight: FontWeight.w500, color: c.text2)),
+    child: Text(
+      text,
+      style: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
+        color: c.text2,
+      ),
+    ),
   );
 }
 
-InputDecoration inputDeco(BuildContext context, {String? hint, bool invalid = false}) {
+InputDecoration inputDeco(
+  BuildContext context, {
+  String? hint,
+  bool invalid = false,
+}) {
   final c = context.c;
   final border = OutlineInputBorder(
     borderRadius: BorderRadius.circular(Radii.input),
@@ -119,8 +134,13 @@ class LabeledField extends StatelessWidget {
   final Widget child;
   final String? hint;
   final String? error;
-  const LabeledField(
-      {super.key, required this.label, required this.child, this.hint, this.error});
+  const LabeledField({
+    super.key,
+    required this.label,
+    required this.child,
+    this.hint,
+    this.error,
+  });
   @override
   Widget build(BuildContext context) {
     final c = context.c;
@@ -134,14 +154,18 @@ class LabeledField extends StatelessWidget {
           if (error != null)
             Padding(
               padding: const EdgeInsets.only(top: 5),
-              child: Text(error!,
-                  style: TextStyle(fontSize: 12, color: c.decline)),
+              child: Text(
+                error!,
+                style: TextStyle(fontSize: 12, color: c.decline),
+              ),
             ),
           if (hint != null)
             Padding(
               padding: const EdgeInsets.only(top: 5),
-              child: Text(hint!,
-                  style: TextStyle(fontSize: 12, color: c.text3)),
+              child: Text(
+                hint!,
+                style: TextStyle(fontSize: 12, color: c.text3),
+              ),
             ),
         ],
       ),
@@ -155,22 +179,21 @@ class ToggleRow extends StatelessWidget {
   final bool value;
   final ValueChanged<bool> onChanged;
   final bool topBorder;
-  const ToggleRow(
-      {super.key,
-      required this.label,
-      required this.sub,
-      required this.value,
-      required this.onChanged,
-      this.topBorder = true});
+  const ToggleRow({
+    super.key,
+    required this.label,
+    required this.sub,
+    required this.value,
+    required this.onChanged,
+    this.topBorder = true,
+  });
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 11),
       decoration: BoxDecoration(
-        border: topBorder
-            ? Border(top: BorderSide(color: c.divider))
-            : null,
+        border: topBorder ? Border(top: BorderSide(color: c.divider)) : null,
       ),
       child: Row(
         children: [
@@ -220,7 +243,10 @@ class _DateFieldState extends State<DateField> {
       onTap: () async {
         final parts = value.split('-');
         final init = DateTime(
-            int.parse(parts[0]), int.parse(parts[1]), int.parse(parts[2]));
+          int.parse(parts[0]),
+          int.parse(parts[1]),
+          int.parse(parts[2]),
+        );
         final picked = await showDatePicker(
           context: context,
           initialDate: init,
@@ -228,8 +254,10 @@ class _DateFieldState extends State<DateField> {
           lastDate: DateTime(2100),
         );
         if (picked != null) {
-          setState(() => value =
-              '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}');
+          setState(
+            () => value =
+                '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}',
+          );
           widget.onChanged(value);
         }
       },
@@ -314,36 +342,40 @@ class _AccountModalState extends State<_AccountModal> {
   void _save() {
     final name = nameCtl.text.trim();
     final valRaw = valCtl.text.trim();
+    final parsed = valRaw.isEmpty ? null : double.tryParse(valRaw);
     setState(() {
       nameErr = name.isEmpty;
-      valErr = valRaw.isEmpty || parseNum(valRaw) < 0;
+      valErr = parsed == null || parsed < 0;
     });
     if (nameErr || valErr) return;
-    final value = parseNum(valRaw);
+    final value = parsed!;
     final ctl = widget.ref.read(appControllerProvider.notifier);
     if (existing != null) {
-      ctl.updateAccount(existing!.id,
-          name: name,
-          type: type,
-          category: category,
-          value: value,
-          institution: instCtl.text.trim(),
-          notes: notesCtl.text.trim(),
-          cadence: cadence,
-          illiquid: illiquid,
-          excludeFromLiquid: exliq);
+      ctl.updateAccount(
+        existing!.id,
+        name: name,
+        type: type,
+        category: category,
+        value: value,
+        institution: instCtl.text.trim(),
+        notes: notesCtl.text.trim(),
+        cadence: cadence,
+        illiquid: illiquid,
+        excludeFromLiquid: exliq,
+      );
       showToast(context, 'Account updated');
     } else {
       ctl.addAccount(
-          name: name,
-          type: type,
-          category: category,
-          value: value,
-          institution: instCtl.text.trim(),
-          notes: notesCtl.text.trim(),
-          cadence: cadence,
-          illiquid: illiquid,
-          excludeFromLiquid: exliq);
+        name: name,
+        type: type,
+        category: category,
+        value: value,
+        institution: instCtl.text.trim(),
+        notes: notesCtl.text.trim(),
+        cadence: cadence,
+        illiquid: illiquid,
+        excludeFromLiquid: exliq,
+      );
       showToast(context, 'Account added');
     }
     Navigator.of(context).pop();
@@ -351,8 +383,10 @@ class _AccountModalState extends State<_AccountModal> {
 
   Future<void> _delete() async {
     final a = existing!;
-    final ok = await showConfirm(context,
-        'Delete "${a.name}"? This removes it and its history. (Snapshots already saved stay put.)');
+    final ok = await showConfirm(
+      context,
+      'Delete "${a.name}"? This removes it and its history. (Snapshots already saved stay put.)',
+    );
     if (!ok) return;
     widget.ref.read(appControllerProvider.notifier).deleteAccount(a.id);
     if (mounted) {
@@ -409,6 +443,9 @@ class _AccountModalState extends State<_AccountModal> {
           child: TextField(
             controller: valCtl,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+            ],
             decoration: inputDeco(context, hint: '0', invalid: valErr),
           ),
         ),
@@ -419,7 +456,9 @@ class _AccountModalState extends State<_AccountModal> {
               child: LabeledField(
                 label: 'Institution (optional)',
                 child: TextField(
-                    controller: instCtl, decoration: inputDeco(context)),
+                  controller: instCtl,
+                  decoration: inputDeco(context),
+                ),
               ),
             ),
             const SizedBox(width: 12),
@@ -429,8 +468,9 @@ class _AccountModalState extends State<_AccountModal> {
                 child: _dropdown<String>(
                   context,
                   value: cadence,
-                  items:
-                      CADENCE_LABEL.entries.map((e) => (e.key, e.value)).toList(),
+                  items: CADENCE_LABEL.entries
+                      .map((e) => (e.key, e.value))
+                      .toList(),
                   onChanged: (v) => setState(() => cadence = v!),
                 ),
               ),
@@ -466,10 +506,12 @@ class _AccountModalState extends State<_AccountModal> {
                   ? AppButton(
                       label: 'Delete',
                       variant: BtnVariant.danger,
-                      onTap: _delete)
+                      onTap: _delete,
+                    )
                   : AppButton(
                       label: 'Cancel',
-                      onTap: () => Navigator.of(context).pop()),
+                      onTap: () => Navigator.of(context).pop(),
+                    ),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -501,10 +543,12 @@ Widget _dropdown<T>(
     decoration: inputDeco(context),
     dropdownColor: c.surface,
     items: items
-        .map((it) => DropdownMenuItem<T>(
-              value: it.$1,
-              child: Text(it.$2, overflow: TextOverflow.ellipsis),
-            ))
+        .map(
+          (it) => DropdownMenuItem<T>(
+            value: it.$1,
+            child: Text(it.$2, overflow: TextOverflow.ellipsis),
+          ),
+        )
         .toList(),
     onChanged: onChanged,
   );
@@ -517,10 +561,13 @@ Future<bool> showConfirm(BuildContext context, String msg) async {
       content: Text(msg),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel')),
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text('Cancel'),
+        ),
         TextButton(
-            onPressed: () => Navigator.pop(ctx, true), child: const Text('OK')),
+          onPressed: () => Navigator.pop(ctx, true),
+          child: const Text('OK'),
+        ),
       ],
     ),
   );
@@ -536,18 +583,31 @@ const txTypes = [
   ('repayment', 'Repayment'),
 ];
 
-void openTxModal(BuildContext context, WidgetRef ref, String type,
-    {String? loanId}) {
+void openTxModal(
+  BuildContext context,
+  WidgetRef ref,
+  String type, {
+  String? loanId,
+  Tx? editing,
+}) {
   showAppModal(
-      context, (ctx) => _TxModal(ref: ref, initialType: type, loanId: loanId));
+    context,
+    (ctx) =>
+        _TxModal(ref: ref, initialType: type, loanId: loanId, editing: editing),
+  );
 }
 
 class _TxModal extends StatefulWidget {
   final WidgetRef ref;
   final String initialType;
   final String? loanId;
-  const _TxModal(
-      {required this.ref, required this.initialType, this.loanId});
+  final Tx? editing;
+  const _TxModal({
+    required this.ref,
+    required this.initialType,
+    this.loanId,
+    this.editing,
+  });
   @override
   State<_TxModal> createState() => _TxModalState();
 }
@@ -568,12 +628,33 @@ class _TxModalState extends State<_TxModal> {
   bool custom = false;
   String? err;
 
+  bool get isEdit => widget.editing != null;
+
   @override
   void initState() {
     super.initState();
     type = widget.initialType;
     loanId = widget.loanId;
     _resetCategory();
+    final e = widget.editing;
+    if (e != null) {
+      type = e.kind;
+      date = e.date;
+      amountCtl.text = e.amount == e.amount.roundToDouble()
+          ? e.amount.toStringAsFixed(0)
+          : e.amount.toString();
+      descCtl.text = e.description;
+      partyCtl.text = e.counterparty;
+      notesCtl.text = e.notes;
+      account = e.account;
+      if (TXCAT.containsKey(e.category)) {
+        category = e.category;
+        custom = false;
+      } else {
+        custom = true;
+        customCtl.text = e.category;
+      }
+    }
   }
 
   void _resetCategory() {
@@ -617,8 +698,12 @@ class _TxModalState extends State<_TxModal> {
         setState(() => err = 'Enter an amount greater than zero.');
         return;
       }
-      final settled =
-          ctl.addRepayment(loan.id, amount, date, noteCtl.text.trim());
+      final settled = ctl.addRepayment(
+        loan.id,
+        amount,
+        date,
+        noteCtl.text.trim(),
+      );
       showToast(context, settled ? 'Loan settled' : 'Repayment recorded');
       Navigator.of(context).pop();
       return;
@@ -635,13 +720,17 @@ class _TxModalState extends State<_TxModal> {
         return;
       }
       ctl.addLoan(
-          direction: type,
-          counterparty: party,
-          amount: amount,
-          reason: reasonCtl.text.trim(),
-          date: date,
-          notes: notesCtl.text.trim());
-      showToast(context, type == 'lent' ? 'Loan recorded' : 'Borrowing recorded');
+        direction: type,
+        counterparty: party,
+        amount: amount,
+        reason: reasonCtl.text.trim(),
+        date: date,
+        notes: notesCtl.text.trim(),
+      );
+      showToast(
+        context,
+        type == 'lent' ? 'Loan recorded' : 'Borrowing recorded',
+      );
       Navigator.of(context).pop();
       return;
     }
@@ -656,7 +745,9 @@ class _TxModalState extends State<_TxModal> {
       cat = customCtl.text.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '_');
       if (cat.isEmpty) cat = 'misc';
     }
-    ctl.addTx(
+    if (isEdit) {
+      ctl.updateTx(
+        widget.editing!.id,
         date: date,
         kind: type,
         amount: amount,
@@ -664,7 +755,22 @@ class _TxModalState extends State<_TxModal> {
         description: descCtl.text.trim(),
         counterparty: partyCtl.text.trim(),
         account: account,
-        notes: notesCtl.text.trim());
+        notes: notesCtl.text.trim(),
+      );
+      showToast(context, 'Transaction updated');
+      Navigator.of(context).pop();
+      return;
+    }
+    ctl.addTx(
+      date: date,
+      kind: type,
+      amount: amount,
+      category: cat,
+      description: descCtl.text.trim(),
+      counterparty: partyCtl.text.trim(),
+      account: account,
+      notes: notesCtl.text.trim(),
+    );
     showToast(context, type == 'expense' ? 'Expense logged' : 'Income logged');
     Navigator.of(context).pop();
   }
@@ -673,48 +779,54 @@ class _TxModalState extends State<_TxModal> {
   Widget build(BuildContext context) {
     final c = context.c;
     return ModalFrame(
-      title: 'Quick add',
+      title: isEdit ? 'Edit transaction' : 'Quick add',
       children: [
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: txTypes.map((t) {
-            final active = t.$1 == type;
-            return GestureDetector(
-              onTap: () => setState(() {
-                type = t.$1;
-                err = null;
-                _resetCategory();
-              }),
-              child: Container(
-                constraints: const BoxConstraints(minWidth: 74),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
-                decoration: BoxDecoration(
-                  color: active ? c.accent : c.surface,
-                  border: Border.all(color: active ? c.accent : c.divider2),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(t.$2,
+        if (!isEdit)
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: txTypes.map((t) {
+              final active = t.$1 == type;
+              return GestureDetector(
+                onTap: () => setState(() {
+                  type = t.$1;
+                  err = null;
+                  _resetCategory();
+                }),
+                child: Container(
+                  constraints: const BoxConstraints(minWidth: 74),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: active ? c.accent : c.surface,
+                    border: Border.all(color: active ? c.accent : c.divider2),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    t.$2,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: active ? Colors.white : c.text2)),
-              ),
-            );
-          }).toList(),
-        ),
-        const SizedBox(height: 18),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: active ? Colors.white : c.text2,
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        if (!isEdit) const SizedBox(height: 18),
         if (err != null)
           Container(
             margin: const EdgeInsets.only(bottom: 14),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             decoration: BoxDecoration(
-                color: c.declineSoft,
-                borderRadius: BorderRadius.circular(9)),
-            child: Text(err!,
-                style: TextStyle(color: c.decline, fontSize: 13)),
+              color: c.declineSoft,
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Text(err!, style: TextStyle(color: c.decline, fontSize: 13)),
           ),
         ..._body(context),
         const SizedBox(height: 22),
@@ -722,15 +834,18 @@ class _TxModalState extends State<_TxModal> {
           children: [
             Expanded(
               child: AppButton(
-                  label: 'Cancel',
-                  onTap: () => Navigator.of(context).pop()),
+                label: 'Cancel',
+                onTap: () => Navigator.of(context).pop(),
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: AppButton(
-                  label: 'Add',
-                  variant: BtnVariant.primary,
-                  onTap: _save),
+                label: isEdit ? 'Save changes' : 'Add',
+                variant: BtnVariant.primary,
+                enabled: !(type == 'repayment' && engine.openLoans().isEmpty),
+                onTap: _save,
+              ),
             ),
           ],
         ),
@@ -747,9 +862,13 @@ class _TxModalState extends State<_TxModal> {
         LabeledField(
           label: type == 'expense' ? 'Amount spent (₹)' : 'Amount received (₹)',
           child: TextField(
-              controller: amountCtl,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: inputDeco(context, hint: '0')),
+            controller: amountCtl,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+            ],
+            decoration: inputDeco(context, hint: '0'),
+          ),
         ),
         LabeledField(
           label: 'Category',
@@ -774,23 +893,26 @@ class _TxModalState extends State<_TxModal> {
           LabeledField(
             label: 'Custom category',
             child: TextField(
-                controller: customCtl,
-                decoration:
-                    inputDeco(context, hint: 'e.g. Festival, Pet care')),
+              controller: customCtl,
+              decoration: inputDeco(context, hint: 'e.g. Festival, Pet care'),
+            ),
           ),
         LabeledField(
           label: type == 'expense' ? 'What was it for?' : 'Source / reason',
           child: TextField(
-              controller: descCtl,
-              decoration: inputDeco(context,
-                  hint: type == 'expense'
-                      ? 'e.g. Monthly groceries'
-                      : 'e.g. October salary')),
+            controller: descCtl,
+            decoration: inputDeco(
+              context,
+              hint: type == 'expense'
+                  ? 'e.g. Monthly groceries'
+                  : 'e.g. October salary',
+            ),
+          ),
         ),
         LabeledField(
-            label: 'Date',
-            child: DateField(
-                initial: date, onChanged: (v) => date = v)),
+          label: 'Date',
+          child: DateField(initial: date, onChanged: (v) => date = v),
+        ),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -798,8 +920,9 @@ class _TxModalState extends State<_TxModal> {
               child: LabeledField(
                 label: 'Counterparty (optional)',
                 child: TextField(
-                    controller: partyCtl,
-                    decoration: inputDeco(context, hint: 'Who / where')),
+                  controller: partyCtl,
+                  decoration: inputDeco(context, hint: 'Who / where'),
+                ),
               ),
             ),
             const SizedBox(width: 12),
@@ -822,14 +945,16 @@ class _TxModalState extends State<_TxModal> {
         LabeledField(
           label: 'Notes (optional)',
           child: TextField(
-              controller: notesCtl,
-              maxLines: 2,
-              maxLength: 200,
-              decoration: inputDeco(context)),
+            controller: notesCtl,
+            maxLines: 2,
+            maxLength: 200,
+            decoration: inputDeco(context),
+          ),
         ),
         Text(
-            "Informational only — this log doesn't change your account balances or net worth.",
-            style: TextStyle(fontSize: 12.5, color: c.text3)),
+          "Informational only — this log doesn't change your account balances or net worth.",
+          style: TextStyle(fontSize: 12.5, color: c.text3),
+        ),
       ];
     }
     if (type == 'lent' || type == 'borrowed') {
@@ -839,41 +964,52 @@ class _TxModalState extends State<_TxModal> {
               ? 'Person you lent to'
               : 'Person you borrowed from',
           child: TextField(
-              controller: partyCtl,
-              decoration: inputDeco(context, hint: 'Name')),
+            controller: partyCtl,
+            decoration: inputDeco(context, hint: 'Name'),
+          ),
         ),
         LabeledField(
           label: 'Amount (₹)',
           child: TextField(
-              controller: amountCtl,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: inputDeco(context, hint: '0')),
+            controller: amountCtl,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+            ],
+            decoration: inputDeco(context, hint: '0'),
+          ),
         ),
         LabeledField(
           label: 'Reason (optional)',
           child: TextField(
-              controller: reasonCtl,
-              decoration: inputDeco(context,
-                  hint: type == 'lent'
-                      ? 'e.g. Emergency help'
-                      : 'e.g. Car down payment')),
+            controller: reasonCtl,
+            decoration: inputDeco(
+              context,
+              hint: type == 'lent'
+                  ? 'e.g. Emergency help'
+                  : 'e.g. Car down payment',
+            ),
+          ),
         ),
         LabeledField(
-            label: 'Date',
-            child: DateField(initial: date, onChanged: (v) => date = v)),
+          label: 'Date',
+          child: DateField(initial: date, onChanged: (v) => date = v),
+        ),
         LabeledField(
           label: 'Notes (optional)',
           child: TextField(
-              controller: notesCtl,
-              maxLines: 2,
-              maxLength: 200,
-              decoration: inputDeco(context)),
+            controller: notesCtl,
+            maxLines: 2,
+            maxLength: 200,
+            decoration: inputDeco(context),
+          ),
         ),
         Text(
-            type == 'lent'
-                ? 'This adds to “Money Lent (Receivable)” inside your net worth, updated automatically.'
-                : 'This adds to “Money Borrowed (Payable)” inside your net worth, updated automatically.',
-            style: TextStyle(fontSize: 12.5, color: c.text3)),
+          type == 'lent'
+              ? 'This adds to “Money Lent (Receivable)” inside your net worth, updated automatically.'
+              : 'This adds to “Money Borrowed (Payable)” inside your net worth, updated automatically.',
+          style: TextStyle(fontSize: 12.5, color: c.text3),
+        ),
       ];
     }
     // repayment
@@ -883,8 +1019,9 @@ class _TxModalState extends State<_TxModal> {
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 14),
           child: Text(
-              'No open loans to record a repayment against. Lend or borrow something first.',
-              style: TextStyle(color: c.text2)),
+            'No open loans to record a repayment against. Lend or borrow something first.',
+            style: TextStyle(color: c.text2),
+          ),
         ),
       ];
     }
@@ -901,7 +1038,7 @@ class _TxModalState extends State<_TxModal> {
             final o = loanOutstandingAt(l);
             return (
               l.id,
-              '${l.direction == 'lent' ? 'From' : 'To'} ${l.counterparty} · ${money(o)} open'
+              '${l.direction == 'lent' ? 'From' : 'To'} ${l.counterparty} · ${money(o)} open',
             );
           }).toList(),
           onChanged: (v) => setState(() => loanId = v),
@@ -910,22 +1047,29 @@ class _TxModalState extends State<_TxModal> {
       LabeledField(
         label: 'Repayment amount (₹)',
         child: TextField(
-            controller: amountCtl,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-            decoration: inputDeco(context, hint: fmt(out))),
+          controller: amountCtl,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+          ],
+          decoration: inputDeco(context, hint: fmt(out)),
+        ),
       ),
       LabeledField(
-          label: 'Date',
-          child: DateField(initial: date, onChanged: (v) => date = v)),
+        label: 'Date',
+        child: DateField(initial: date, onChanged: (v) => date = v),
+      ),
       LabeledField(
         label: 'Note (optional)',
         child: TextField(
-            controller: noteCtl,
-            decoration: inputDeco(context, hint: 'e.g. Second instalment')),
+          controller: noteCtl,
+          decoration: inputDeco(context, hint: 'e.g. Second instalment'),
+        ),
       ),
-      Text('Reduces the outstanding balance; the derived account updates on its own.',
-          style: TextStyle(fontSize: 12.5, color: c.text3)),
+      Text(
+        'Reduces the outstanding balance; the derived account updates on its own.',
+        style: TextStyle(fontSize: 12.5, color: c.text3),
+      ),
     ];
   }
 }

@@ -23,9 +23,11 @@ class TransactionsScreen extends ConsumerWidget {
     final hasAny = st.transactions.isNotEmpty || st.loans.isNotEmpty;
 
     final header = <Widget>[
-      const ViewTitle('Transactions',
-          sub:
-              "A calm log of money in, money out, and what's lent or borrowed — informational, never a budget."),
+      const ViewTitle(
+        'Transactions',
+        sub:
+            "A calm log of money in, money out, and what's lent or borrowed — informational, never a budget.",
+      ),
       Row(
         children: [
           AppButton(
@@ -49,16 +51,18 @@ class TransactionsScreen extends ConsumerWidget {
     ];
 
     if (!hasAny) {
-      return PageBody(children: [
-        ...header,
-        EmptyState(
-          title: 'Log a transaction to see your spending trends',
-          body:
-              'Add your first expense, income, or a loan to a friend. It stays a quiet record — no budgets, no limits.',
-          cta: 'Quick add',
-          onCta: () => openTxModal(context, ref, 'expense'),
-        ),
-      ]);
+      return PageBody(
+        children: [
+          ...header,
+          EmptyState(
+            title: 'Log a transaction to see your spending trends',
+            body:
+                'Add your first expense, income, or a loan to a friend. It stays a quiet record — no budgets, no limits.',
+            cta: 'Quick add',
+            onCta: () => openTxModal(context, ref, 'expense'),
+          ),
+        ],
+      );
     }
 
     if (sub == 'people') {
@@ -71,45 +75,66 @@ class TransactionsScreen extends ConsumerWidget {
     final c = context.c;
     final people = eng.peopleLedger();
     final recv = eng.derivedReceivable(), pay = eng.derivedPayable();
-    final openLent =
-        eng.loansBy('lent').where((l) => loanOutstandingAt(l) > 0).length;
-    final openBorr =
-        eng.loansBy('borrowed').where((l) => loanOutstandingAt(l) > 0).length;
+    final openLent = eng
+        .loansBy('lent')
+        .where((l) => loanOutstandingAt(l) > 0)
+        .length;
+    final openBorr = eng
+        .loansBy('borrowed')
+        .where((l) => loanOutstandingAt(l) > 0)
+        .length;
 
     final out = <Widget>[
       Grid2(
-        left: _tile(context, 'Owed to you', fmt(recv), c.gain,
-            '$openLent open · receivable'),
-        right: _tile(context, 'You owe', fmt(pay), c.text,
-            '$openBorr open · payable'),
+        left: _tile(
+          context,
+          'Owed to you',
+          money(recv),
+          c.gain,
+          '$openLent open · receivable',
+        ),
+        right: _tile(
+          context,
+          'You owe',
+          money(pay),
+          c.text,
+          '$openBorr open · payable',
+        ),
       ),
     ];
     if (people.isEmpty) {
       out.add(const SizedBox(height: 6));
-      out.add(EmptyState(
-        title: "No one's in your udhaar book yet",
-        body:
-            "Record money you've lent or borrowed and it'll appear here, person by person.",
-        cta: 'Record a loan',
-        onCta: () => openTxModal(context, ref, 'lent'),
-      ));
+      out.add(
+        EmptyState(
+          icon: Icons.handshake_outlined,
+          title: "No one's in your udhaar book yet",
+          body:
+              "Record money you've lent or borrowed and it'll appear here, person by person.",
+          cta: 'Record a loan',
+          onCta: () => openTxModal(context, ref, 'lent'),
+        ),
+      );
       return out;
     }
     out.add(const SizedBox(height: 16));
-    out.add(Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      children: [
-        AppButton(
+    out.add(
+      Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        children: [
+          AppButton(
             label: 'Lent to someone',
             icon: const Icon(Icons.add),
-            onTap: () => openTxModal(context, ref, 'lent')),
-        AppButton(
+            onTap: () => openTxModal(context, ref, 'lent'),
+          ),
+          AppButton(
             label: 'Borrowed from someone',
             icon: const Icon(Icons.add),
-            onTap: () => openTxModal(context, ref, 'borrowed')),
-      ],
-    ));
+            onTap: () => openTxModal(context, ref, 'borrowed'),
+          ),
+        ],
+      ),
+    );
     out.add(const SizedBox(height: 4));
     for (final p in people) {
       out.add(_personCard(context, ref, eng, p));
@@ -117,8 +142,13 @@ class TransactionsScreen extends ConsumerWidget {
     return out;
   }
 
-  Widget _tile(BuildContext context, String label, String val, Color col,
-      String sub) {
+  Widget _tile(
+    BuildContext context,
+    String label,
+    String val,
+    Color col,
+    String sub,
+  ) {
     final c = context.c;
     return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
@@ -127,13 +157,16 @@ class TransactionsScreen extends ConsumerWidget {
         children: [
           Text(label, style: TextStyle(fontSize: 12.5, color: c.text2)),
           const SizedBox(height: 6),
-          Text(val,
-              style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.5,
-                  color: col,
-                  fontFeatures: const [FontFeature.tabularFigures()])),
+          Text(
+            val,
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.5,
+              color: col,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
           const SizedBox(height: 4),
           Text(sub, style: TextStyle(fontSize: 12, color: c.text3)),
         ],
@@ -142,21 +175,26 @@ class TransactionsScreen extends ConsumerWidget {
   }
 
   Widget _personCard(
-      BuildContext context, WidgetRef ref, Engine eng, Person p) {
+    BuildContext context,
+    WidgetRef ref,
+    Engine eng,
+    Person p,
+  ) {
     final c = context.c;
     final open = p.loans.where((l) => loanOutstandingAt(l) > 0).toList()
       ..sort((a, b) => b.date.compareTo(a.date));
-    final settled = p.loans.where((l) => loanOutstandingAt(l) <= 0).toList();
+    final settled = p.loans.where((l) => loanOutstandingAt(l) <= 0).toList()
+      ..sort((a, b) => (b.settledDate ?? '').compareTo(a.settledDate ?? ''));
     String netLabel;
     Color netCol;
     if (p.net.abs() < 1) {
       netLabel = 'Settled up';
       netCol = c.text2;
     } else if (p.net > 0) {
-      netLabel = 'owes you ${fmt(p.net)}';
+      netLabel = 'owes you ${money(p.net)}';
       netCol = c.gain;
     } else {
-      netLabel = 'you owe ${fmt(p.net.abs())}';
+      netLabel = 'you owe ${money(p.net.abs())}';
       netCol = c.decline;
     }
 
@@ -164,70 +202,91 @@ class TransactionsScreen extends ConsumerWidget {
     for (final l in open) {
       final out = loanOutstandingAt(l);
       final repaid = loanRepaidTotal(l);
-      items.add(Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: c.divider))),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
+      items.add(
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: c.divider)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
                       '${l.direction == 'lent' ? 'You lent' : 'You borrowed'} ${money(l.amount)}${l.reason.isNotEmpty ? ' · ${l.reason}' : ''}',
-                      style: const TextStyle(fontWeight: FontWeight.w500)),
-                  const SizedBox(height: 2),
-                  Text(
+                      style: const TextStyle(fontWeight: FontWeight.w500),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
                       '${fmtDate(l.date)}${repaid > 0 ? ' · ${money(repaid)} repaid${l.status == 'partial' ? ' (partial)' : ''}' : ''} · ${money(out)} open',
-                      style: TextStyle(fontSize: 12.5, color: c.text3)),
+                      style: TextStyle(fontSize: 12.5, color: c.text3),
+                    ),
+                  ],
+                ),
+              ),
+              Wrap(
+                spacing: 4,
+                alignment: WrapAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () =>
+                        openTxModal(context, ref, 'repayment', loanId: l.id),
+                    child: Text(
+                      'Record repayment',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: c.accent,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () async {
+                      final ok = await showConfirm(
+                        context,
+                        'Mark this ${l.direction == 'lent' ? 'loan' : 'borrowing'} with ${p.name} as fully settled? This records the remaining ${money(loanOutstandingAt(l))} as repaid.',
+                      );
+                      if (!ok) return;
+                      ref.read(appControllerProvider.notifier).settleLoan(l.id);
+                      if (context.mounted) showToast(context, 'Settled up');
+                    },
+                    child: Text(
+                      'Settle',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: c.gain,
+                      ),
+                    ),
+                  ),
                 ],
               ),
-            ),
-            Wrap(
-              spacing: 4,
-              alignment: WrapAlignment.end,
-              children: [
-                TextButton(
-                  onPressed: () =>
-                      openTxModal(context, ref, 'repayment', loanId: l.id),
-                  child: Text('Record repayment',
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: c.accent)),
-                ),
-                TextButton(
-                  onPressed: () {
-                    ref.read(appControllerProvider.notifier).settleLoan(l.id);
-                    showToast(context, 'Settled up');
-                  },
-                  child: Text('Settle',
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: c.gain)),
-                ),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
-      ));
+      );
     }
     if (items.isEmpty) {
-      items.add(Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-        child: Text('All settled — nothing open.',
-            style: TextStyle(fontSize: 12.5, color: c.text3)),
-      ));
+      items.add(
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          child: Text(
+            'All settled — nothing open.',
+            style: TextStyle(fontSize: 12.5, color: c.text3),
+          ),
+        ),
+      );
     }
     Widget? settledLine;
     if (settled.isNotEmpty) {
       settledLine = Padding(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
         child: Text(
-            '${settled.length} settled ${settled.length == 1 ? 'item' : 'items'}${settled.first.settledDate != null ? ' · last on ${fmtDate(settled.first.settledDate!)}' : ''}',
-            style: TextStyle(fontSize: 12.5, color: c.text3)),
+          '${settled.length} settled ${settled.length == 1 ? 'item' : 'items'}${settled.first.settledDate != null ? ' · last on ${fmtDate(settled.first.settledDate!)}' : ''}',
+          style: TextStyle(fontSize: 12.5, color: c.text3),
+        ),
       );
     }
 
@@ -247,26 +306,38 @@ class TransactionsScreen extends ConsumerWidget {
                     height: 38,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                        color: c.accentSoft, shape: BoxShape.circle),
+                      color: c.accentSoft,
+                      shape: BoxShape.circle,
+                    ),
                     child: Text(
-                        (p.name.isEmpty ? '?' : p.name[0]).toUpperCase(),
-                        style: TextStyle(
-                            color: c.accent, fontWeight: FontWeight.w600)),
+                      (p.name.isEmpty ? '?' : p.name[0]).toUpperCase(),
+                      style: TextStyle(
+                        color: c.accent,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(p.name,
-                            style: const TextStyle(
-                                fontSize: 15.5, fontWeight: FontWeight.w500)),
+                        Text(
+                          p.name,
+                          style: const TextStyle(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
                         const SizedBox(height: 2),
-                        Text(netLabel,
-                            style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w500,
-                                color: netCol)),
+                        Text(
+                          netLabel,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                            color: netCol,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -314,9 +385,12 @@ class _LogViewState extends ConsumerState<_LogView> {
     final f = ref.watch(txFilterProvider);
     final people = {
       for (final t in st.transactions)
-        if (t.counterparty.isNotEmpty) t.counterparty
-    }.toList()
-      ..sort();
+        if (t.counterparty.isNotEmpty) t.counterparty,
+    }.toList()..sort();
+    final customCats = {
+      for (final t in st.transactions)
+        if (!TXCAT.containsKey(t.category)) t.category,
+    }.toList()..sort();
 
     final list = eng.filteredTx(f);
     final spent = Engine.sumKind(list, 'expense');
@@ -336,8 +410,8 @@ class _LogViewState extends ConsumerState<_LogView> {
               width: 220,
               child: TextField(
                 controller: _search,
-                onChanged: (v) => ref.read(txFilterProvider.notifier).state =
-                    f.copyWith(q: v),
+                onChanged: (v) => ref.read(txFilterProvider.notifier).state = f
+                    .copyWith(q: v),
                 decoration: InputDecoration(
                   isDense: true,
                   prefixIcon: Icon(Icons.search, size: 18, color: c.text3),
@@ -345,33 +419,72 @@ class _LogViewState extends ConsumerState<_LogView> {
                   hintStyle: TextStyle(color: c.text3, fontSize: 14),
                   filled: true,
                   fillColor: c.bg,
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 9,
+                  ),
                   border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(color: c.divider2)),
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(color: c.divider2),
+                  ),
                   enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(color: c.divider2)),
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(color: c.divider2),
+                  ),
                   focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(color: c.accent)),
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(color: c.accent),
+                  ),
                 ),
               ),
             ),
-            _filterDropdown(context, f.kind, [
-              ('all', 'All types'),
-              ('expense', 'Spent'),
-              ('income', 'Received'),
-            ], (v) => ref.read(txFilterProvider.notifier).state = f.copyWith(kind: v)),
-            _filterDropdown(context, f.cat, [
-              ('all', 'All categories'),
-              ...TXCAT.keys.map((k) => (k, txCatLabel(k))),
-            ], (v) => ref.read(txFilterProvider.notifier).state = f.copyWith(cat: v)),
-            _filterDropdown(context, f.person, [
-              ('all', 'Anyone'),
-              ...people.map((p) => (p, p)),
-            ], (v) => ref.read(txFilterProvider.notifier).state = f.copyWith(person: v)),
+            _filterDropdown(
+              context,
+              f.kind,
+              [
+                ('all', 'All types'),
+                ('expense', 'Spent'),
+                ('income', 'Received'),
+              ],
+              (v) => ref.read(txFilterProvider.notifier).state = f.copyWith(
+                kind: v,
+              ),
+            ),
+            _filterDropdown(
+              context,
+              f.cat,
+              [
+                ('all', 'All categories'),
+                ...TXCAT.keys.map((k) => (k, txCatLabel(k))),
+                ...customCats.map((k) => (k, txCatLabel(k))),
+              ],
+              (v) => ref.read(txFilterProvider.notifier).state = f.copyWith(
+                cat: v,
+              ),
+            ),
+            _filterDropdown(
+              context,
+              f.person,
+              [('all', 'Anyone'), ...people.map((p) => (p, p))],
+              (v) => ref.read(txFilterProvider.notifier).state = f.copyWith(
+                person: v,
+              ),
+            ),
+            _dateField(
+              context,
+              'From',
+              f.from,
+              (v) => ref.read(txFilterProvider.notifier).state = f.copyWith(
+                from: v,
+              ),
+            ),
+            _dateField(
+              context,
+              'To',
+              f.to,
+              (v) =>
+                  ref.read(txFilterProvider.notifier).state = f.copyWith(to: v),
+            ),
             if (f.active)
               AppButton(
                 label: 'Clear',
@@ -390,15 +503,19 @@ class _LogViewState extends ConsumerState<_LogView> {
     ];
 
     if (list.isEmpty) {
-      children.add(AppCard(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 26),
-            child: Text('No transactions match these filters.',
-                style: TextStyle(color: c.text2)),
+      children.add(
+        AppCard(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 26),
+              child: Text(
+                'No transactions match these filters.',
+                style: TextStyle(color: c.text2),
+              ),
+            ),
           ),
         ),
-      ));
+      );
     } else {
       // group by month desc
       final groups = <String, List<Tx>>{};
@@ -410,36 +527,45 @@ class _LogViewState extends ConsumerState<_LogView> {
         final g = groups[mk]!;
         final mSpent = Engine.sumKind(g, 'expense');
         final mRecv = Engine.sumKind(g, 'income');
-        children.add(Padding(
-          padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(monthLabel(mk).toUpperCase(),
+        children.add(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  monthLabel(mk).toUpperCase(),
                   style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.6,
-                      color: c.text3)),
-              RichText(
-                text: TextSpan(
-                  style: TextStyle(fontSize: 12.5, color: c.text2),
-                  children: [
-                    if (mRecv > 0)
-                      TextSpan(
-                          text: '+${money(mRecv)} · ',
-                          style: TextStyle(color: c.gain)),
-                    TextSpan(text: '−${money(mSpent)}'),
-                  ],
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.6,
+                    color: c.text3,
+                  ),
                 ),
-              ),
-            ],
+                RichText(
+                  text: TextSpan(
+                    style: TextStyle(fontSize: 12.5, color: c.text2),
+                    children: [
+                      TextSpan(
+                        text: '+${money(mRecv)} · ',
+                        style: TextStyle(color: c.gain),
+                      ),
+                      TextSpan(text: '−${money(mSpent)}'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
-        ));
-        children.add(AppCard(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Column(children: [for (final t in g) _txRow(context, ref, eng, t)]),
-        ));
+        );
+        children.add(
+          AppCard(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              children: [for (final t in g) _txRow(context, ref, eng, t)],
+            ),
+          ),
+        );
       }
     }
 
@@ -449,22 +575,24 @@ class _LogViewState extends ConsumerState<_LogView> {
   Widget _runTotals(BuildContext context, double recv, double spent, int n) {
     final c = context.c;
     Widget cell(String label, String val, Color? col) => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(label.toUpperCase(),
-                style: TextStyle(
-                    fontSize: 11.5,
-                    letterSpacing: 0.5,
-                    color: c.text3)),
-            Text(val,
-                style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: col,
-                    fontFeatures: const [FontFeature.tabularFigures()])),
-          ],
-        );
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label.toUpperCase(),
+          style: TextStyle(fontSize: 11.5, letterSpacing: 0.5, color: c.text3),
+        ),
+        Text(
+          val,
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: col,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ],
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 4, 4, 2),
       child: Wrap(
@@ -472,19 +600,25 @@ class _LogViewState extends ConsumerState<_LogView> {
         runSpacing: 8,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          cell('Received', fmt(recv), c.gain),
-          cell('Spent', fmt(spent), null),
-          cell('Net', signFull(recv - spent),
-              recv - spent > 0 ? c.gain : (recv - spent < 0 ? c.decline : null)),
-          cell('', '', null),
+          cell('Received', money(recv), c.gain),
+          cell('Spent', money(spent), null),
+          cell(
+            'Net',
+            signFull(recv - spent),
+            recv - spent > 0 ? c.gain : (recv - spent < 0 ? c.decline : null),
+          ),
           cell(n == 1 ? '1 entry' : '$n entries', '', c.text3),
         ],
       ),
     );
   }
 
-  Widget _filterDropdown(BuildContext context, String value,
-      List<(String, String)> items, ValueChanged<String> onChanged) {
+  Widget _filterDropdown(
+    BuildContext context,
+    String value,
+    List<(String, String)> items,
+    ValueChanged<String> onChanged,
+  ) {
     final c = context.c;
     return Container(
       constraints: const BoxConstraints(maxWidth: 170),
@@ -501,11 +635,80 @@ class _LogViewState extends ConsumerState<_LogView> {
           dropdownColor: c.surface,
           style: TextStyle(fontSize: 13.5, color: c.text),
           items: items
-              .map((it) => DropdownMenuItem(
+              .map(
+                (it) => DropdownMenuItem(
                   value: it.$1,
-                  child: Text(it.$2, overflow: TextOverflow.ellipsis)))
+                  child: Text(it.$2, overflow: TextOverflow.ellipsis),
+                ),
+              )
               .toList(),
           onChanged: (v) => onChanged(v ?? 'all'),
+        ),
+      ),
+    );
+  }
+
+  Widget _dateField(
+    BuildContext context,
+    String label,
+    String value,
+    ValueChanged<String> onChanged,
+  ) {
+    final c = context.c;
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: () async {
+        final initial = value.isNotEmpty
+            ? (DateTime.tryParse(value) ?? DateTime.now())
+            : DateTime.now();
+        final picked = await showDatePicker(
+          context: context,
+          initialDate: initial,
+          firstDate: DateTime(2000),
+          lastDate: DateTime(2100),
+        );
+        if (picked != null) {
+          onChanged(
+            '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}',
+          );
+        }
+      },
+      child: Semantics(
+        label: '$label date filter',
+        button: true,
+        child: Container(
+          constraints: const BoxConstraints(minWidth: 108, minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          alignment: Alignment.centerLeft,
+          decoration: BoxDecoration(
+            color: c.bg,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: c.divider2),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.calendar_today_outlined, size: 14, color: c.text3),
+              const SizedBox(width: 6),
+              Text(
+                value.isNotEmpty ? fmtDate(value) : label,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  color: value.isNotEmpty ? c.text : c.text3,
+                ),
+              ),
+              if (value.isNotEmpty) ...[
+                const SizedBox(width: 6),
+                GestureDetector(
+                  onTap: () => onChanged(''),
+                  child: Tooltip(
+                    message: 'Clear $label date',
+                    child: Icon(Icons.close, size: 14, color: c.text3),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -520,43 +723,67 @@ class _LogViewState extends ConsumerState<_LogView> {
       if (t.counterparty.isNotEmpty) t.counterparty,
       if (t.account.isNotEmpty) eng.accName(t.account),
     ].where((s) => s.isNotEmpty).join(' · ');
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration:
-          BoxDecoration(border: Border(bottom: BorderSide(color: c.divider))),
-      child: Row(
-        children: [
-          CatDot(col, size: 30, inner: 9),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(t.description.isNotEmpty ? t.description : txCatLabel(t.category),
+    return InkWell(
+      onTap: () => openTxModal(context, ref, t.kind, editing: t),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: c.divider)),
+        ),
+        child: Row(
+          children: [
+            CatDot(col, size: 30, inner: 9),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    t.description.isNotEmpty
+                        ? t.description
+                        : txCatLabel(t.category),
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w500)),
-                const SizedBox(height: 2),
-                Text('${fmtDate(t.date)} · $sub',
+                    style: const TextStyle(fontWeight: FontWeight.w500),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${fmtDate(t.date)} · $sub',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12.5, color: c.text3)),
-              ],
+                    style: TextStyle(fontSize: 12.5, color: c.text3),
+                  ),
+                ],
+              ),
             ),
-          ),
-          Text('${exp ? '−' : '+'}${money(t.amount)}',
+            Text(
+              '${exp ? '−' : '+'}${money(t.amount)}',
               style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: exp ? c.text : c.gain,
-                  fontFeatures: const [FontFeature.tabularFigures()])),
-          IconButton(
-            onPressed: () {
-              ref.read(appControllerProvider.notifier).deleteTx(t.id);
-              showToast(context, 'Transaction removed');
-            },
-            icon: Icon(Icons.delete_outline, size: 16, color: c.text3),
-            visualDensity: VisualDensity.compact,
-          ),
-        ],
+                fontWeight: FontWeight.w600,
+                color: exp ? c.text : c.gain,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            Tooltip(
+              message: 'Delete transaction',
+              child: IconButton(
+                onPressed: () async {
+                  final ok = await showConfirm(
+                    context,
+                    'Delete this transaction? This can\'t be undone.',
+                  );
+                  if (!ok) return;
+                  ref.read(appControllerProvider.notifier).deleteTx(t.id);
+                  if (context.mounted) {
+                    showToast(context, 'Transaction removed');
+                  }
+                },
+                icon: Icon(Icons.delete_outline, size: 16, color: c.text3),
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                padding: EdgeInsets.zero,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

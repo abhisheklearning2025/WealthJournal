@@ -42,7 +42,11 @@
       "Bash(git commit *)",
       "Bash(git remote *)",
       "Bash(git branch *)",
-      "Bash(git push *)"
+      "Bash(git push *)",
+      "Bash(git config *)",
+      "Bash(echo \"TSC_EXIT:$?\")",
+      "Bash(dart format *)",
+      "Read(//tmp/**)"
     ]
   }
 }

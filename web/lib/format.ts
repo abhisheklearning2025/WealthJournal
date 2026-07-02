@@ -40,9 +40,13 @@ export function pctStr(p: number) {
 export function dcls(v: number) {
   return v > 0 ? "pos" : v < 0 ? "neg" : "";
 }
+/** Normalize a plain-date or full-ISO-timestamp string down to its YYYY-MM-DD date part. */
+function dateOnly(iso: string) {
+  return iso.length > 10 ? iso.slice(0, 10) : iso;
+}
 export function relDate(iso: string | null | undefined) {
   if (!iso) return "never";
-  const d = new Date(iso + (iso.length <= 10 ? "T00:00:00" : "")),
+  const d = new Date(dateOnly(iso) + "T00:00:00"),
     now = new Date();
   const days = Math.floor((now.getTime() - d.getTime()) / 86400000);
   if (days <= 0) return "today";
@@ -60,7 +64,7 @@ export function monthLabel(key: string) {
 }
 export function isStale(acc: Account) {
   if (!acc.lastUpdated) return true;
-  const days = Math.floor((Date.now() - new Date(acc.lastUpdated + "T00:00:00").getTime()) / 86400000);
+  const days = Math.floor((Date.now() - new Date(dateOnly(acc.lastUpdated) + "T00:00:00").getTime()) / 86400000);
   return days > (CADENCE_DAYS[acc.updateCadence] || 31);
 }
 export function esc(s: unknown) {

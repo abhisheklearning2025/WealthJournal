@@ -2,8 +2,57 @@ import { recomputeLoan } from "./compute";
 import { uid, todayISO } from "./format";
 import type { AppState } from "@/types";
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
+function isAccountShape(a: any): boolean {
+  return (
+    !!a &&
+    typeof a === "object" &&
+    typeof a.id === "string" &&
+    typeof a.name === "string" &&
+    typeof a.category === "string" &&
+    (a.type === "asset" || a.type === "liability") &&
+    typeof a.currentValue === "number"
+  );
+}
+function isSnapshotShape(s: any): boolean {
+  return !!s && typeof s === "object" && typeof s.month === "string" && typeof s.netWorth === "number";
+}
+function isTxShape(t: any): boolean {
+  return (
+    !!t &&
+    typeof t === "object" &&
+    typeof t.id === "string" &&
+    typeof t.date === "string" &&
+    (t.kind === "expense" || t.kind === "income") &&
+    typeof t.amount === "number"
+  );
+}
+function isLoanShape(l: any): boolean {
+  return (
+    !!l &&
+    typeof l === "object" &&
+    typeof l.id === "string" &&
+    typeof l.date === "string" &&
+    (l.direction === "lent" || l.direction === "borrowed") &&
+    typeof l.amount === "number"
+  );
+}
+
+/** Loose structural validation of a persisted/imported blob against the spec's data model
+ *  (§2 of SPEC.md). Used to guard against corrupt localStorage and bad import files. */
+export function isValidState(s: any): s is AppState {
+  if (!s || typeof s !== "object") return false;
+  if (!Array.isArray(s.accounts) || !s.accounts.every(isAccountShape)) return false;
+  if (!Array.isArray(s.snapshots) || !s.snapshots.every(isSnapshotShape)) return false;
+  if (s.transactions != null && (!Array.isArray(s.transactions) || !s.transactions.every(isTxShape))) return false;
+  if (s.loans != null && (!Array.isArray(s.loans) || !s.loans.every(isLoanShape))) return false;
+  if (s.settings != null && typeof s.settings !== "object") return false;
+  return true;
+}
+
 export function migrate(s: AppState): AppState {
-  if (!s || !Array.isArray(s.snapshots)) return s;
+  if (!Array.isArray(s.accounts)) s.accounts = [];
+  if (!Array.isArray(s.snapshots)) s.snapshots = [];
   if (!Array.isArray(s.transactions)) s.transactions = [];
   if (!Array.isArray(s.loans)) s.loans = [];
   s.loans.forEach((l) => {
@@ -20,9 +69,8 @@ export function migrate(s: AppState): AppState {
   return s;
 }
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 export function normalizeImport(data: any): AppState {
-  data.accounts = data.accounts.map((a: any) =>
+  data.accounts = (Array.isArray(data.accounts) ? data.accounts : []).map((a: any) =>
     Object.assign({ id: uid(), currency: "INR", valueHistory: [], updateCadence: "monthly", isIlliquid: false, excludeFromLiquid: false, institution: "", notes: "" }, a)
   );
   data.snapshots = Array.isArray(data.snapshots) ? data.snapshots : [];

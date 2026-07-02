@@ -1,25 +1,35 @@
 import { create } from "zustand";
 import { RT } from "./rt";
 import { seed } from "./seed";
-import { migrate, normalizeImport } from "./migrate";
+import { migrate, normalizeImport, isValidState } from "./migrate";
 import { recomputeLoan, totals, loanOutstandingAt, findAcc, findLoan } from "./compute";
 import { todayISO, monthKey, parseNum } from "./format";
 import type { AppState, Account, Tx, Loan, Repayment } from "@/types";
 
 const KEY = "networth.v1";
+const CORRUPT_KEY = "networth.v1.corrupt";
 
-function read(): AppState | null {
+function readRaw(): string | null {
   try {
-    return JSON.parse(localStorage.getItem(KEY) || "null");
+    return localStorage.getItem(KEY);
   } catch {
     return null;
   }
 }
-function write(state: AppState) {
+function writeRaw(key: string, text: string) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(state));
+    localStorage.setItem(key, text);
   } catch (e) {
     console.warn("persist failed", e);
+  }
+}
+function write(state: AppState): boolean {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+    return true;
+  } catch (e) {
+    console.warn("persist failed", e);
+    return false;
   }
 }
 
@@ -27,6 +37,8 @@ interface Store {
   state: AppState;
   hydrated: boolean;
   rev: number;
+  corrupted: boolean;
+  saveError: boolean;
   hydrate: () => void;
   save: () => void;
   replace: (s: AppState) => void;
@@ -37,6 +49,7 @@ interface Store {
   commitInlineValue: (id: string, value: number) => void;
   markUpdated: (id: string) => void;
   addTx: (t: Tx) => void;
+  updateTx: (id: string, patch: Partial<Tx>) => void;
   deleteTx: (id: string) => void;
   addLoan: (l: Loan) => void;
   addRepayment: (loanId: string, r: Repayment) => void;
@@ -47,19 +60,33 @@ interface Store {
 }
 
 export const useStore = create<Store>((set, get) => {
-  const bump = () => set({ state: RT.state, rev: get() ? get().rev + 1 : 1 });
   const persist = () => {
-    write(RT.state);
-    bump();
+    const ok = write(RT.state);
+    set({ state: RT.state, rev: get().rev + 1, saveError: !ok });
   };
   return {
     state: RT.state,
     hydrated: false,
     rev: 0,
+    corrupted: false,
+    saveError: false,
     hydrate() {
-      RT.state = migrate(read() || seed());
+      const raw = readRaw();
+      let base: AppState | null = null;
+      let corrupted = false;
+      if (raw != null) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (isValidState(parsed)) base = parsed;
+          else corrupted = true;
+        } catch {
+          corrupted = true;
+        }
+      }
+      if (corrupted && raw != null) writeRaw(CORRUPT_KEY, raw);
+      RT.state = migrate(base || seed());
       write(RT.state);
-      set({ state: RT.state, hydrated: true, rev: get().rev + 1 });
+      set({ state: RT.state, hydrated: true, rev: get().rev + 1, corrupted });
     },
     save() {
       persist();
@@ -72,17 +99,9 @@ export const useStore = create<Store>((set, get) => {
       try {
         localStorage.removeItem(KEY);
       } catch {}
-      RT.state = {
-        accounts: [],
-        snapshots: [],
-        transactions: [],
-        loans: [],
-        settings: { reminderDay: 1, theme: RT.state.settings.theme || "light", compactNumbers: false },
-        lastCheckIn: null,
-        bannerDismissed: null,
-        meta: { created: todayISO() },
-      };
-      persist();
+      RT.state = migrate(seed());
+      write(RT.state);
+      set({ state: RT.state, rev: get().rev + 1, saveError: false });
     },
     addAccount(a) {
       RT.state.accounts.push(a);
@@ -122,6 +141,12 @@ export const useStore = create<Store>((set, get) => {
       RT.state.transactions.push(t);
       persist();
     },
+    updateTx(id, patch) {
+      const t = (RT.state.transactions || []).find((x) => x.id === id);
+      if (!t) return;
+      Object.assign(t, patch);
+      persist();
+    },
     deleteTx(id) {
       RT.state.transactions = (RT.state.transactions || []).filter((t) => t.id !== id);
       persist();
@@ -153,13 +178,19 @@ export const useStore = create<Store>((set, get) => {
         if (nv !== a.currentValue) {
           a.valueHistory = a.valueHistory || [];
           a.valueHistory.push({ date: today, value: nv });
+          a.currentValue = nv;
+          a.lastUpdated = today;
         }
-        a.currentValue = nv;
-        a.lastUpdated = today;
       }
       const t = totals(RT.state.accounts);
       const mk = monthKey();
-      const prev = RT.state.snapshots[RT.state.snapshots.length - 1];
+      let prev: AppState["snapshots"][number] | null = null;
+      for (let i = RT.state.snapshots.length - 1; i >= 0; i--) {
+        if (RT.state.snapshots[i].month !== mk) {
+          prev = RT.state.snapshots[i];
+          break;
+        }
+      }
       const change = prev ? t.netWorth - prev.netWorth : 0;
       const changePct = prev && prev.netWorth ? (change / Math.abs(prev.netWorth)) * 100 : 0;
       const snap = {

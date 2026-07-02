@@ -1,9 +1,4 @@
-import type { AppState, TxFilter } from "@/types";
-
-export interface Draft {
-  values: Record<string, string | number>;
-  note: string;
-}
+import type { AppState } from "@/types";
 
 export function emptyState(): AppState {
   return {
@@ -19,25 +14,11 @@ export function emptyState(): AppState {
 }
 
 /* In-memory, mutable runtime holder — mirrors the original app's globals.
-   All render/compute functions read from RT; the store keeps RT.state canonical. */
+   All render/compute functions read from RT; the store keeps RT.state canonical.
+   (Live UI state — view/trendMode/txFilter/checkinDraft/etc. — lives in App.tsx's own
+   React state, not here; keep this holder limited to the persisted app state.) */
 export const RT: {
   state: AppState;
-  view: string;
-  trendMode: "with" | "without";
-  trendsPeriod: string;
-  checkinDraft: Draft | null;
-  txSub: string;
-  txFilter: TxFilter;
-  txModalType: string;
-  editingId: string | null;
 } = {
   state: emptyState(),
-  view: "dashboard",
-  trendMode: "with",
-  trendsPeriod: "monthly",
-  checkinDraft: null,
-  txSub: "log",
-  txFilter: { kind: "all", cat: "all", person: "all", q: "", from: "", to: "" },
-  txModalType: "expense",
-  editingId: null,
 };

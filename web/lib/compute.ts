@@ -196,24 +196,6 @@ export function peopleLedger(): Person[] {
 export function openLoans() {
   return (RT.state.loans || []).filter((l) => loanOutstandingAt(l) > 0);
 }
-export function filteredTx() {
-  const f = RT.txFilter;
-  const list = (RT.state.transactions || []).filter((t) => {
-    if (f.kind !== "all" && t.kind !== f.kind) return false;
-    if (f.cat !== "all" && t.category !== f.cat) return false;
-    if (f.person !== "all" && (t.counterparty || "") !== f.person) return false;
-    if (f.from && t.date < f.from) return false;
-    if (f.to && t.date > f.to) return false;
-    if (f.q) {
-      const q = f.q.toLowerCase();
-      const hay = ((t.description || "") + " " + (t.counterparty || "") + " " + txCatLabel(t.category)).toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
-    return true;
-  });
-  list.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.id < b.id ? 1 : -1));
-  return list;
-}
 export function findAcc(id: string) {
   return RT.state.accounts.find((a) => a.id === id);
 }

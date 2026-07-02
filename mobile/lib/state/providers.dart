@@ -15,10 +15,11 @@ final initialStateProvider = Provider<AppState>((ref) {
   throw UnimplementedError();
 });
 
-final appControllerProvider =
-    StateNotifierProvider<AppController, int>((ref) {
+final appControllerProvider = StateNotifierProvider<AppController, int>((ref) {
   return AppController(
-      ref.watch(storageProvider), ref.watch(initialStateProvider));
+    ref.watch(storageProvider),
+    ref.watch(initialStateProvider),
+  );
 });
 
 /// Holds the mutable AppState; bumps an int revision to notify listeners.
@@ -43,8 +44,9 @@ class AppController extends StateNotifier<int> {
   }
 
   void toggleTheme() {
-    appState.settings.theme =
-        appState.settings.theme == 'dark' ? 'light' : 'dark';
+    appState.settings.theme = appState.settings.theme == 'dark'
+        ? 'light'
+        : 'dark';
     _save();
   }
 
@@ -76,20 +78,22 @@ class AppController extends StateNotifier<int> {
     required bool illiquid,
     required bool excludeFromLiquid,
   }) {
-    appState.accounts.add(Account(
-      id: uid(),
-      name: name,
-      category: category,
-      type: type,
-      currentValue: value,
-      lastUpdated: todayISO(),
-      updateCadence: cadence,
-      isIlliquid: illiquid,
-      excludeFromLiquid: excludeFromLiquid,
-      institution: institution,
-      notes: notes,
-      valueHistory: [ValuePoint(todayISO(), value)],
-    ));
+    appState.accounts.add(
+      Account(
+        id: uid(),
+        name: name,
+        category: category,
+        type: type,
+        currentValue: value,
+        lastUpdated: todayISO(),
+        updateCadence: cadence,
+        isIlliquid: illiquid,
+        excludeFromLiquid: excludeFromLiquid,
+        institution: institution,
+        notes: notes,
+        valueHistory: [ValuePoint(todayISO(), value)],
+      ),
+    );
     _save();
   }
 
@@ -163,7 +167,8 @@ class AppController extends StateNotifier<int> {
     }
     final t = engine.totals(appState.accounts);
     final mk = monthKeyOf();
-    final prev = appState.snapshots.isNotEmpty ? appState.snapshots.last : null;
+    final priorSnaps = appState.snapshots.where((s) => s.month != mk).toList();
+    final prev = priorSnaps.isNotEmpty ? priorSnaps.last : null;
     final change = prev != null ? t.netWorth - prev.netWorth : 0.0;
     final changePct = prev != null && prev.netWorth != 0
         ? change / prev.netWorth.abs() * 100
@@ -201,8 +206,37 @@ class AppController extends StateNotifier<int> {
     required String account,
     required String notes,
   }) {
-    appState.transactions.add(Tx(
-      id: uid(),
+    appState.transactions.add(
+      Tx(
+        id: uid(),
+        date: date,
+        kind: kind,
+        amount: amount,
+        category: category,
+        description: description,
+        counterparty: counterparty,
+        account: account,
+        notes: notes,
+      ),
+    );
+    _save();
+  }
+
+  void updateTx(
+    String id, {
+    required String date,
+    required String kind,
+    required double amount,
+    required String category,
+    required String description,
+    required String counterparty,
+    required String account,
+    required String notes,
+  }) {
+    final i = appState.transactions.indexWhere((t) => t.id == id);
+    if (i < 0) return;
+    appState.transactions[i] = Tx(
+      id: id,
       date: date,
       kind: kind,
       amount: amount,
@@ -211,7 +245,7 @@ class AppController extends StateNotifier<int> {
       counterparty: counterparty,
       account: account,
       notes: notes,
-    ));
+    );
     _save();
   }
 
@@ -229,16 +263,20 @@ class AppController extends StateNotifier<int> {
     required String date,
     required String notes,
   }) {
-    appState.loans.add(recomputeLoan(Loan(
-      id: uid(),
-      date: date,
-      direction: direction,
-      counterparty: counterparty,
-      amount: amount,
-      reason: reason,
-      repayments: [],
-      notes: notes,
-    )));
+    appState.loans.add(
+      recomputeLoan(
+        Loan(
+          id: uid(),
+          date: date,
+          direction: direction,
+          counterparty: counterparty,
+          amount: amount,
+          reason: reason,
+          repayments: [],
+          notes: notes,
+        ),
+      ),
+    );
     _save();
   }
 
@@ -280,9 +318,10 @@ class AppController extends StateNotifier<int> {
       transactions: [],
       loans: [],
       settings: Settings(
-          reminderDay: 1,
-          theme: appState.settings.theme,
-          compactNumbers: false),
+        reminderDay: 1,
+        theme: appState.settings.theme,
+        compactNumbers: false,
+      ),
       lastCheckIn: null,
       bannerDismissed: null,
       meta: {'created': todayISO()},
@@ -291,6 +330,24 @@ class AppController extends StateNotifier<int> {
     _save();
   }
 }
+
+/// Set (once) in main() when boot found an unparseable saved blob; the
+/// shell shows a toast and clears it so it only fires once.
+final corruptionDetectedProvider = StateProvider<bool>((ref) => false);
+
+/// In-progress check-in edits, lifted to app-level state so they survive
+/// navigating to another tab and back (spec keeps `checkinDraft` here too).
+class CheckinDraft {
+  final Map<String, double> values;
+  final String note;
+  const CheckinDraft({this.values = const {}, this.note = ''});
+  CheckinDraft copyWith({Map<String, double>? values, String? note}) =>
+      CheckinDraft(values: values ?? this.values, note: note ?? this.note);
+}
+
+final checkinDraftProvider = StateProvider<CheckinDraft>(
+  (ref) => const CheckinDraft(),
+);
 
 // ---- UI (in-memory) state ----
 final viewProvider = StateProvider<String>((ref) => 'dashboard');

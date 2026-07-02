@@ -13,9 +13,9 @@ import {
   dueForCheckin,
   monthsLogged,
 } from "@/lib/compute";
-import { buildReport } from "@/lib/report";
-import { money, signFull, dcls, monthLabel, fmt, monthKey } from "@/lib/format";
-import { BarRow, EmptyState, Icon, SectionH } from "./ui";
+import { buildReport, snapAtOrBefore, shiftMonth } from "@/lib/report";
+import { money, signFull, dcls, monthLabel, fmt, monthKey, pctStr } from "@/lib/format";
+import { BarRow, EmptyState, Icon, SectionH, NavLink } from "./ui";
 import { TrendChart, Donut } from "./charts";
 
 export default function Dashboard() {
@@ -44,8 +44,9 @@ export default function Dashboard() {
   const changePct = prev && prev.netWorth ? (change / Math.abs(prev.netWorth)) * 100 : 0;
   const dir = change > 0 ? "up" : change < 0 ? "down" : "flat";
   const asof = last ? monthLabel(last.month) : "today";
-  const ref12 = snaps.length > 1 ? snaps[Math.max(0, snaps.length - 13)] : null;
-  const yr = ref12 ? t.netWorth - ref12.netWorth : 0;
+  const ref12 = last ? snapAtOrBefore(snaps, shiftMonth(last.month, -12)) : null;
+  const hasYearRef = !!ref12 && ref12.month !== last?.month;
+  const yr = hasYearRef ? t.netWorth - ref12!.netWorth : 0;
 
   const showBanner = dueForCheckin() && state.bannerDismissed !== monthKey();
 
@@ -55,7 +56,7 @@ export default function Dashboard() {
     const drv = rep && rep.topDriverLabel ? rep.topDriverLabel.toLowerCase() : "";
     let s: string;
     if (dir === "up") s = `Up ${money(Math.abs(change))} (+${Math.abs(changePct).toFixed(1)}%) this month${drv ? `, mostly from your ${drv}` : ""}.`;
-    else if (dir === "down") s = `Down ${money(Math.abs(change))} (−${Math.abs(changePct).toFixed(1)}%) this month — markets move.${yr > 0 ? ` You're still up ${money(yr)} over the past year.` : ""}`;
+    else if (dir === "down") s = `Down ${money(Math.abs(change))} (−${Math.abs(changePct).toFixed(1)}%) this month — markets move.${hasYearRef && yr > 0 ? ` You're still up ${money(yr)} over the past year.` : ""}`;
     else s = `Little changed this month — a calm, steady month.`;
     const mtx0 = txForMonth(monthKey());
     const mSpent0 = sumKind(mtx0, "expense");
@@ -100,47 +101,44 @@ export default function Dashboard() {
           ) : (
             <span className={`chip ${dir}`}>
               {dir === "up" ? "▲" : "▼"} {money(Math.abs(change))}{" "}
-              <span className="pct">{changePct >= 0 ? "+" : "−"}{Math.abs(changePct).toFixed(1)}%</span>
+              <span className="pct">{pctStr(changePct)}</span>
             </span>
           )}
           <span className="asof">
             Data as of {asof}
-            {logged > 0 && <span className="asof"> · You&apos;ve logged {logged} of the last 12 months</span>}
+            <span className="asof"> · You&apos;ve logged {logged} of the last 12 months</span>
           </span>
         </div>
         {insight && (
           <div className="insight">
-            {insight}{" "}
-            <a onClick={(e) => { e.preventDefault(); ui.go("trends"); }}>Read full report →</a>
+            {insight} <NavLink to="trends">Read full report →</NavLink>
           </div>
         )}
       </div>
 
       {(hasTx || hasLoans) && (
         <div className="grid2 section-block">
-          {hasTx && (
-            <div className="card tile">
-              <div className="tile-row">
-                <div className="tile-l">This month · cash flow</div>
-                <a className="tile-link" onClick={(e) => { e.preventDefault(); ui.go("txns"); }}>Open log →</a>
+          <div className="card tile">
+            <div className="tile-row">
+              <div className="tile-l">This month · cash flow</div>
+              <NavLink to="txns" className="tile-link">Open log →</NavLink>
+            </div>
+            <div className={`tile-v ${dcls(netcf)}`}>{signFull(netcf)}</div>
+            <div className="cf-bars">
+              <div className="cf-col">
+                <div className="l">Received <b className="pos">{money(recv)}</b></div>
+                <div className="bar-track"><div className="bar-fill" style={{ width: `${recv + spent ? Math.round((recv / (recv + spent)) * 100) : 0}%`, background: "var(--gain)" }} /></div>
               </div>
-              <div className={`tile-v ${dcls(netcf)}`}>{signFull(netcf)}</div>
-              <div className="cf-bars">
-                <div className="cf-col">
-                  <div className="l">Received <b className="pos">{money(recv)}</b></div>
-                  <div className="bar-track"><div className="bar-fill" style={{ width: `${recv + spent ? Math.round((recv / (recv + spent)) * 100) : 0}%`, background: "var(--gain)" }} /></div>
-                </div>
-                <div className="cf-col">
-                  <div className="l">Spent <b>{money(spent)}</b></div>
-                  <div className="bar-track"><div className="bar-fill" style={{ width: `${recv + spent ? Math.round((spent / (recv + spent)) * 100) : 0}%`, background: "var(--decline)" }} /></div>
-                </div>
+              <div className="cf-col">
+                <div className="l">Spent <b>{money(spent)}</b></div>
+                <div className="bar-track"><div className="bar-fill" style={{ width: `${recv + spent ? Math.round((spent / (recv + spent)) * 100) : 0}%`, background: "var(--decline)" }} /></div>
               </div>
             </div>
-          )}
+          </div>
           <div className="card tile">
             <div className="tile-row">
               <div className="tile-l">Lent &amp; borrowed</div>
-              <a className="tile-link" onClick={(e) => { e.preventDefault(); ui.go("txns"); }}>Ledger →</a>
+              <NavLink to="txns" className="tile-link">Ledger →</NavLink>
             </div>
             <div style={{ display: "flex", gap: 26, marginTop: 10, flexWrap: "wrap" }}>
               <div><div className="tile-s">Owed to you</div><div className="tile-v pos" style={{ fontSize: 22 }}>{money(owed)}</div></div>

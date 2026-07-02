@@ -392,7 +392,7 @@ textarea.input{min-height:64px; resize:vertical; line-height:1.45}
 .tx-row{display:flex; align-items:center; gap:13px; padding:12px 16px; border-bottom:1px solid var(--divider)}
 .tx-row:last-child{border-bottom:0}
 .tx-row .mini-btn{opacity:0; transition:opacity .15s}
-.tx-row:hover .mini-btn{opacity:1}
+.tx-row:hover .mini-btn,.tx-row:focus-within .mini-btn{opacity:1}
 @media(hover:none){.tx-row .mini-btn{opacity:.5}}
 .loan-item{display:flex; align-items:center; gap:12px; padding:12px 16px; border-top:1px solid var(--divider)}
 .loan-actions{display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end}

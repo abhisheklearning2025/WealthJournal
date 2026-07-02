@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useStore } from "@/lib/store";
 import { useAppState, useUI } from "./ctx";
 import { EXPENSE_CATS, INCOME_CATS } from "@/lib/constants";
@@ -15,36 +15,74 @@ const TX_TYPES: [string, string][] = [
   ["borrowed", "Borrowed"],
   ["repayment", "Repayment"],
 ];
+const TX_TYPES_EDIT: [string, string][] = [
+  ["expense", "Spent"],
+  ["income", "Received"],
+];
 
-export default function TxModal({ initialType, initialLoanId, onClose }: { initialType: string; initialLoanId?: string; onClose: () => void }) {
+export default function TxModal({
+  initialType,
+  initialLoanId,
+  editingTxId,
+  onClose,
+}: {
+  initialType: string;
+  initialLoanId?: string;
+  editingTxId?: string | null;
+  onClose: () => void;
+}) {
   const ui = useUI();
   const state = useAppState();
   const addTx = useStore((s) => s.addTx);
+  const updateTx = useStore((s) => s.updateTx);
   const addLoan = useStore((s) => s.addLoan);
   const addRepayment = useStore((s) => s.addRepayment);
 
-  const [type, setType] = useState(initialType);
-  const [amount, setAmount] = useState("");
-  const [category, setCategory] = useState(EXPENSE_CATS[0]);
-  const [custom, setCustom] = useState("");
-  const [description, setDescription] = useState("");
-  const [date, setDate] = useState(todayISO());
-  const [party, setParty] = useState("");
-  const [account, setAccount] = useState("");
+  const editingTx = editingTxId ? (state.transactions || []).find((t) => t.id === editingTxId) || null : null;
+  const editCatList = editingTx?.kind === "income" ? INCOME_CATS : EXPENSE_CATS;
+  const editIsCustomCat = !!editingTx && !editCatList.includes(editingTx.category);
+
+  const [type, setType] = useState(editingTx ? editingTx.kind : initialType);
+  const [amount, setAmount] = useState(editingTx ? String(editingTx.amount) : "");
+  const [category, setCategory] = useState(editingTx ? (editIsCustomCat ? "__custom" : editingTx.category) : EXPENSE_CATS[0]);
+  const [custom, setCustom] = useState(editingTx && editIsCustomCat ? editingTx.category : "");
+  const [description, setDescription] = useState(editingTx?.description ?? "");
+  const [date, setDate] = useState(editingTx?.date ?? todayISO());
+  const [party, setParty] = useState(editingTx?.counterparty ?? "");
+  const [account, setAccount] = useState(editingTx?.account ?? "");
   const [reason, setReason] = useState("");
-  const [notes, setNotes] = useState("");
+  const [notes, setNotes] = useState(editingTx?.notes ?? "");
   const [loanId, setLoanId] = useState(initialLoanId || "");
   const [note, setNote] = useState("");
   const [err, setErr] = useState("");
+  const isFirstRender = useRef(true);
 
   const open = openLoans();
   const catList = type === "expense" ? EXPENSE_CATS : INCOME_CATS;
 
   function switchType(t: string) {
     setType(t);
-    setErr("");
     setCategory((t === "expense" ? EXPENSE_CATS : INCOME_CATS)[0]);
   }
+
+  // Clear any validation error whenever the user changes an input, not just on type switch.
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    setErr("");
+  }, [type, amount, category, custom, description, date, party, account, reason, notes, loanId, note]);
+
+  // Switching the repayment loan should reset the amount instead of silently clamping
+  // the old amount against the newly selected loan on save.
+  const prevLoanId = useRef(loanId);
+  useEffect(() => {
+    if (type === "repayment" && prevLoanId.current !== loanId) {
+      setAmount("");
+    }
+    prevLoanId.current = loanId;
+  }, [loanId, type]);
 
   function save() {
     if (type === "repayment") {
@@ -82,8 +120,7 @@ export default function TxModal({ initialType, initialLoanId, onClose }: { initi
     if (!(amt > 0)) return setErr("Enter an amount greater than zero.");
     let cat = category;
     if (cat === "__custom") cat = custom.trim().toLowerCase().replace(/\s+/g, "_") || "misc";
-    addTx({
-      id: uid(),
+    const payload = {
       date: date || todayISO(),
       kind: type as "expense" | "income",
       amount: amt,
@@ -92,16 +129,22 @@ export default function TxModal({ initialType, initialLoanId, onClose }: { initi
       counterparty: party.trim(),
       account,
       notes: notes.trim(),
-    });
-    ui.toast(type === "expense" ? "Expense logged" : "Income logged");
+    };
+    if (editingTx) {
+      updateTx(editingTx.id, payload);
+      ui.toast("Transaction updated");
+    } else {
+      addTx({ id: uid(), ...payload });
+      ui.toast(type === "expense" ? "Expense logged" : "Income logged");
+    }
     onClose();
   }
 
   return (
-    <div className="modal" role="dialog" aria-modal="true">
-      <h3>Quick add</h3>
+    <div className="modal" role="dialog" aria-modal="true" aria-labelledby="tx-modal-title">
+      <h3 id="tx-modal-title">{editingTx ? "Edit transaction" : "Quick add"}</h3>
       <div className="type-toggle">
-        {TX_TYPES.map(([v, l]) => (
+        {(editingTx ? TX_TYPES_EDIT : TX_TYPES).map(([v, l]) => (
           <button key={v} className={type === v ? "active" : ""} onClick={() => switchType(v)}>{l}</button>
         ))}
       </div>
@@ -175,7 +218,7 @@ export default function TxModal({ initialType, initialLoanId, onClose }: { initi
         ) : (
           <>
             <Field label="Which loan?">
-              <select className="input" value={loanId} onChange={(e) => setLoanId(e.target.value)}>
+              <select className="input" value={loanId} onChange={(e) => setLoanId(e.target.value)} autoFocus>
                 <option value="">— select —</option>
                 {open.map((l) => (
                   <option key={l.id} value={l.id}>
@@ -200,7 +243,7 @@ export default function TxModal({ initialType, initialLoanId, onClose }: { initi
 
       <div className="modal-actions">
         <button className="btn" onClick={onClose}>Cancel</button>
-        <button className="btn primary" onClick={save}>Add</button>
+        <button className="btn primary" onClick={save}>{editingTx ? "Save changes" : "Add"}</button>
       </div>
     </div>
   );
