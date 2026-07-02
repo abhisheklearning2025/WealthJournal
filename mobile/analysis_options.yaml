@@ -1,0 +1,10 @@
+include: package:flutter_lints/flutter.yaml
+
+linter:
+  rules:
+    # The category / transaction-category maps and a few engine constants
+    # deliberately mirror the identifiers used in the original source app
+    # (CATS, TXCAT, ASSET_CATS, PERIODS, MILESTONES, …) so the port stays
+    # 1:1 readable against the reference. Allow the SHOUTY_CASE names.
+    constant_identifier_names: false
+    non_constant_identifier_names: false

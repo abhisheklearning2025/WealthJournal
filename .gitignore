@@ -1,0 +1,37 @@
+# macOS
+.DS_Store
+
+# Node / web
+web/node_modules/
+web/.next/
+web/out/
+web/build/
+web/.vercel/
+web/*.tsbuildinfo
+web/next-env.d.ts
+web/npm-debug.log*
+web/yarn-debug.log*
+web/yarn-error.log*
+web/.pnpm-debug.log*
+web/coverage/
+web/.env*
+
+# Flutter / Dart / mobile
+mobile/.dart_tool/
+mobile/.flutter-plugins-dependencies
+mobile/.flutter-plugins
+mobile/.pub-cache/
+mobile/.pub/
+mobile/build/
+mobile/android/build/
+mobile/android/app/debug/
+mobile/android/app/profile/
+mobile/android/app/release/
+mobile/android/.gradle/
+mobile/ios/Flutter/.last_build_id
+mobile/**/doc/api/
+mobile/coverage/
+mobile/.idea/
+mobile/*.iml
+mobile/*.ipr
+mobile/*.iws
