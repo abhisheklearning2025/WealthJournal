@@ -15,8 +15,9 @@ import {
 } from "@/lib/compute";
 import { buildReport, snapAtOrBefore, shiftMonth } from "@/lib/report";
 import { money, signFull, dcls, monthLabel, fmt, monthKey, pctStr } from "@/lib/format";
-import { BarRow, EmptyState, Icon, SectionH, NavLink } from "./ui";
+import { BarRow, Icon, SectionH, NavLink } from "./ui";
 import { TrendChart, Donut } from "./charts";
+import GettingStarted from "./GettingStarted";
 
 export default function Dashboard() {
   const state = useAppState();
@@ -24,16 +25,7 @@ export default function Dashboard() {
   const dismissBanner = useStore((s) => s.dismissBanner);
 
   if (state.accounts.length === 0) {
-    return (
-      <div style={{ marginTop: 22 }}>
-        <EmptyState
-          title="Add your first account to see your net worth"
-          body="Everything stays in this browser. Add what you own and owe — start with just one."
-          cta="Add your first account"
-          onCta={() => ui.openAccountModal()}
-        />
-      </div>
-    );
+    return <GettingStarted />;
   }
 
   const t = totals(state.accounts);

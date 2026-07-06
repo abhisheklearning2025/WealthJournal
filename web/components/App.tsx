@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useStore } from "@/lib/store";
+import { useSession } from "@/lib/session";
 import { VIEWS } from "@/lib/constants";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { UIContext, useAppState, type ModalState, type UICtx } from "./ctx";
@@ -14,6 +15,7 @@ import Trends from "./Trends";
 import Settings from "./Settings";
 import AccountModal from "./AccountModal";
 import TxModal from "./TxModal";
+import Onboarding from "./Onboarding";
 import type { TxFilter } from "@/types";
 
 const emptyFilter = (): TxFilter => ({ kind: "all", cat: "all", person: "all", q: "", from: "", to: "" });
@@ -44,10 +46,15 @@ export default function App() {
   const saveError = useStore((s) => s.saveError);
   const setSetting = useStore((s) => s.setSetting);
 
+  const sessionHydrated = useSession((s) => s.hydrated);
+  const onboarded = useSession((s) => s.onboarded);
+  const user = useSession((s) => s.user);
+
   const trapRef = useFocusTrap<HTMLDivElement>(!!modal.kind);
 
   useEffect(() => {
     if (!useStore.getState().hydrated) useStore.getState().hydrate();
+    if (!useSession.getState().hydrated) useSession.getState().hydrate();
   }, []);
 
   useEffect(() => {
@@ -63,7 +70,7 @@ export default function App() {
   useEffect(() => {
     if (!hydrated || !corrupted) return;
     const id = setTimeout(() => {
-      toast("Your saved data looked corrupted, so we started fresh from demo data. The old file was kept as a backup.");
+      toast("Your saved data looked corrupted, so we started fresh. The old data was kept as a backup in case you need it.");
     }, 0);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -95,7 +102,7 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [modal.kind, closeModal]);
 
-  if (!hydrated) {
+  if (!hydrated || !sessionHydrated) {
     return (
       <header className="topbar">
         <div className="topbar-inner">
@@ -106,6 +113,13 @@ export default function App() {
         </div>
       </header>
     );
+  }
+
+  // Show guided setup only for a genuinely fresh install. Anyone who already
+  // has data counts as onboarded, so existing users are never pushed back
+  // through setup (which would duplicate their accounts).
+  if (!onboarded && state.accounts.length === 0) {
+    return <Onboarding />;
   }
 
   const ui: UICtx = {
@@ -151,6 +165,18 @@ export default function App() {
               </button>
             ))}
           </nav>
+          <button
+            className="icon-btn"
+            title={user ? `Signed in as ${user.email}` : "Sign in to sync"}
+            aria-label={user ? "Account and sync settings" : "Sign in to sync"}
+            onClick={() => go("settings")}
+          >
+            {user ? (
+              <span className="topbar-ava">{(user.name || user.email).slice(0, 1).toUpperCase()}</span>
+            ) : (
+              <Icon name="cloud" />
+            )}
+          </button>
           <button
             className="icon-btn"
             title="Toggle theme"

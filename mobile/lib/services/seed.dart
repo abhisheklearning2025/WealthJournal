@@ -251,7 +251,8 @@ AppState seed() {
   );
 }
 
-/// migrate(s) — ensure arrays, recompute loans, sort + recompute snapshot deltas.
+/// migrate(s) — ensure arrays, recompute loans, sort + recompute snapshot deltas,
+/// and backfill per-record sync metadata for data created before sync existed.
 AppState migrate(AppState s) {
   for (final l in s.loans) {
     recomputeLoan(l);
@@ -265,10 +266,44 @@ AppState migrate(AppState s) {
         ? cur.change / prev.netWorth.abs() * 100
         : 0;
   }
+  // Date-only fallbacks sort before any full-ISO edit on the same day, so a real
+  // edit always wins a merge over a migrated default.
+  final created = (s.meta['created'] as String?) ?? '1970-01-01';
+  for (final a in s.accounts) {
+    a.updatedAt ??= a.lastUpdated.isNotEmpty ? a.lastUpdated : created;
+  }
+  for (final t in s.transactions) {
+    t.updatedAt ??= t.date.isNotEmpty ? t.date : created;
+  }
+  for (final l in s.loans) {
+    l.updatedAt ??= l.date.isNotEmpty ? l.date : created;
+  }
+  for (final sn in s.snapshots) {
+    sn.updatedAt ??= (sn.date != null && sn.date!.isNotEmpty)
+        ? sn.date
+        : '${sn.month}-01';
+  }
+  s.settingsUpdatedAt ??= created;
   return s;
 }
 
 /// normalizeImport — fill defaults on imported accounts/settings.
 AppState normalizeImport(Map<String, dynamic> data) {
   return AppState.fromJson(data);
+}
+
+/// A brand-new, completely empty AppState. New users start here — no sample
+/// data. Every screen renders its own empty-state guidance until the user
+/// adds their first real entry. Sample/demo data is opt-in only (see [seed]).
+AppState emptyState() {
+  return AppState(
+    accounts: [],
+    snapshots: [],
+    transactions: [],
+    loans: [],
+    settings: Settings(reminderDay: 1, theme: 'light', compactNumbers: false),
+    lastCheckIn: null,
+    bannerDismissed: null,
+    meta: {'created': todayISO(), 'seeded': false},
+  );
 }

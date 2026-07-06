@@ -19,6 +19,8 @@ export interface Account {
   institution: string;
   notes: string;
   valueHistory: ValueHistory[];
+  /** Sync metadata: full ISO timestamp of the last edit (per-record merge). */
+  updatedAt?: string;
 }
 
 export interface Snapshot {
@@ -31,6 +33,7 @@ export interface Snapshot {
   change: number;
   changePct: number;
   note: string;
+  updatedAt?: string;
 }
 
 export interface Repayment {
@@ -51,6 +54,7 @@ export interface Loan {
   outstandingBalance?: number;
   status?: "outstanding" | "partial" | "settled";
   settledDate?: string | null;
+  updatedAt?: string;
 }
 
 export interface Tx {
@@ -63,6 +67,7 @@ export interface Tx {
   counterparty: string;
   account: string;
   notes: string;
+  updatedAt?: string;
 }
 
 export interface Settings {
@@ -80,6 +85,12 @@ export interface AppState {
   lastCheckIn: string | null;
   bannerDismissed: string | null;
   meta: { created: string; seeded?: boolean };
+  /** Sync metadata: id -> ISO timestamp of deletion, so removals propagate
+   *  across devices instead of being resurrected by a merge. */
+  tombstones?: Record<string, string>;
+  /** Sync metadata: last-edit timestamp for the singleton group
+   *  (settings / lastCheckIn / bannerDismissed), merged last-write-wins. */
+  settingsUpdatedAt?: string;
 }
 
 export interface TxFilter {

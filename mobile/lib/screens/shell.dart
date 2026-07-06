@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../theme/app_theme.dart';
 import '../state/providers.dart';
+import '../state/session.dart';
 import '../widgets/toast.dart';
 import 'dashboard.dart';
 import 'accounts.dart';
@@ -151,6 +152,8 @@ class _TopBar extends ConsumerWidget {
               ] else
                 const Spacer(),
               const SizedBox(width: 8),
+              const _AccountButton(),
+              const SizedBox(width: 8),
               _ThemeToggle(dark: theme == 'dark'),
             ],
           ),
@@ -222,6 +225,55 @@ class _ThemeToggle extends ConsumerWidget {
               size: 18,
               color: c.text2,
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Cloud/account entry point in the top bar. Shows a cloud icon when signed
+/// out and the account initial when signed in; both open Settings (where the
+/// cloud-sync controls live).
+class _AccountButton extends ConsumerWidget {
+  const _AccountButton();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.c;
+    final user = ref.watch(sessionProvider.select((s) => s.user));
+    final signedIn = user != null;
+    final label = signedIn
+        ? 'Signed in as ${user.email}'
+        : 'Sign in to sync';
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        label: label,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: () => ref.read(viewProvider.notifier).state = 'settings',
+          child: Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: signedIn ? c.accent : c.surface,
+              border: Border.all(color: signedIn ? c.accent : c.divider2),
+            ),
+            child: signedIn
+                ? Text(
+                    (user.name.isNotEmpty ? user.name : user.email)
+                        .substring(0, 1)
+                        .toUpperCase(),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
+                  )
+                : Icon(Icons.cloud_outlined, size: 18, color: c.text2),
           ),
         ),
       ),

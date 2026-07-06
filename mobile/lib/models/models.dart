@@ -12,6 +12,9 @@ String monthKeyOf([DateTime? d]) {
   return '${d.year}-${_pad2(d.month)}';
 }
 
+/// Full ISO timestamp — used for per-record sync metadata (not business dates).
+String nowISO() => DateTime.now().toUtc().toIso8601String();
+
 final _rng = Random();
 
 String _base36(int n) {
@@ -69,6 +72,9 @@ class Account {
   String notes;
   List<ValuePoint> valueHistory;
 
+  /// Sync metadata: full ISO timestamp of the last edit (per-record merge).
+  String? updatedAt;
+
   Account({
     required this.id,
     required this.name,
@@ -83,6 +89,7 @@ class Account {
     this.institution = '',
     this.notes = '',
     List<ValuePoint>? valueHistory,
+    this.updatedAt,
   }) : valueHistory = valueHistory ?? [];
 
   factory Account.fromJson(Map j) => Account(
@@ -101,6 +108,7 @@ class Account {
     valueHistory: ((j['valueHistory'] as List?) ?? [])
         .map((e) => ValuePoint.fromJson(e as Map))
         .toList(),
+    updatedAt: j['updatedAt'] as String?,
   );
 
   Map<String, dynamic> toJson() => {
@@ -117,6 +125,7 @@ class Account {
     'institution': institution,
     'notes': notes,
     'valueHistory': valueHistory.map((e) => e.toJson()).toList(),
+    'updatedAt': updatedAt,
   };
 }
 
@@ -130,6 +139,7 @@ class Snapshot {
   double change;
   double changePct;
   String note;
+  String? updatedAt;
 
   Snapshot({
     required this.month,
@@ -141,6 +151,7 @@ class Snapshot {
     this.change = 0,
     this.changePct = 0,
     this.note = '',
+    this.updatedAt,
   });
 
   factory Snapshot.fromJson(Map j) => Snapshot(
@@ -153,6 +164,7 @@ class Snapshot {
     change: asNum(j['change']),
     changePct: asNum(j['changePct']),
     note: (j['note'] ?? '') as String,
+    updatedAt: j['updatedAt'] as String?,
   );
 
   Map<String, dynamic> toJson() => {
@@ -165,6 +177,7 @@ class Snapshot {
     'change': change,
     'changePct': changePct,
     'note': note,
+    'updatedAt': updatedAt,
   };
 }
 
@@ -178,6 +191,7 @@ class Tx {
   String counterparty;
   String account;
   String notes;
+  String? updatedAt;
 
   Tx({
     required this.id,
@@ -189,6 +203,7 @@ class Tx {
     this.counterparty = '',
     this.account = '',
     this.notes = '',
+    this.updatedAt,
   });
 
   factory Tx.fromJson(Map j) => Tx(
@@ -201,6 +216,7 @@ class Tx {
     counterparty: (j['counterparty'] ?? '') as String,
     account: (j['account'] ?? '') as String,
     notes: (j['notes'] ?? '') as String,
+    updatedAt: j['updatedAt'] as String?,
   );
 
   Map<String, dynamic> toJson() => {
@@ -213,6 +229,7 @@ class Tx {
     'counterparty': counterparty,
     'account': account,
     'notes': notes,
+    'updatedAt': updatedAt,
   };
 }
 
@@ -246,6 +263,7 @@ class Loan {
   double outstandingBalance;
   String status;
   String? settledDate;
+  String? updatedAt;
 
   Loan({
     required this.id,
@@ -259,6 +277,7 @@ class Loan {
     this.outstandingBalance = 0,
     this.status = 'outstanding',
     this.settledDate,
+    this.updatedAt,
   }) : repayments = repayments ?? [];
 
   factory Loan.fromJson(Map j) => Loan(
@@ -275,6 +294,7 @@ class Loan {
     outstandingBalance: asNum(j['outstandingBalance']),
     status: (j['status'] ?? 'outstanding') as String,
     settledDate: j['settledDate'] as String?,
+    updatedAt: j['updatedAt'] as String?,
   );
 
   Map<String, dynamic> toJson() => {
@@ -289,6 +309,7 @@ class Loan {
     'outstandingBalance': outstandingBalance,
     'status': status,
     'settledDate': settledDate,
+    'updatedAt': updatedAt,
   };
 }
 
@@ -323,6 +344,14 @@ class AppState {
   String? bannerDismissed;
   Map<String, dynamic> meta;
 
+  /// Sync metadata: id -> ISO timestamp of deletion, so removals propagate
+  /// across devices instead of being resurrected by a merge.
+  Map<String, String> tombstones;
+
+  /// Sync metadata: last-edit timestamp for the singleton group
+  /// (settings / lastCheckIn / bannerDismissed), merged last-write-wins.
+  String? settingsUpdatedAt;
+
   AppState({
     required this.accounts,
     required this.snapshots,
@@ -332,7 +361,10 @@ class AppState {
     this.lastCheckIn,
     this.bannerDismissed,
     Map<String, dynamic>? meta,
-  }) : meta = meta ?? {};
+    Map<String, String>? tombstones,
+    this.settingsUpdatedAt,
+  }) : meta = meta ?? {},
+       tombstones = tombstones ?? {};
 
   factory AppState.fromJson(Map j) => AppState(
     accounts: ((j['accounts'] as List?) ?? [])
@@ -351,6 +383,12 @@ class AppState {
     lastCheckIn: j['lastCheckIn'] as String?,
     bannerDismissed: j['bannerDismissed'] as String?,
     meta: (j['meta'] as Map?)?.cast<String, dynamic>() ?? {},
+    tombstones:
+        (j['tombstones'] as Map?)?.map(
+          (k, v) => MapEntry(k as String, v as String),
+        ) ??
+        {},
+    settingsUpdatedAt: j['settingsUpdatedAt'] as String?,
   );
 
   Map<String, dynamic> toJson() => {
@@ -362,5 +400,7 @@ class AppState {
     'lastCheckIn': lastCheckIn,
     'bannerDismissed': bannerDismissed,
     'meta': meta,
+    'tombstones': tombstones,
+    'settingsUpdatedAt': settingsUpdatedAt,
   };
 }

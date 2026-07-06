@@ -1,9 +1,10 @@
 import { create } from "zustand";
 import { RT } from "./rt";
 import { seed } from "./seed";
+import { emptyState } from "./empty";
 import { migrate, normalizeImport, isValidState } from "./migrate";
 import { recomputeLoan, totals, loanOutstandingAt, findAcc, findLoan } from "./compute";
-import { todayISO, monthKey, parseNum } from "./format";
+import { todayISO, monthKey, parseNum, nowISO } from "./format";
 import type { AppState, Account, Tx, Loan, Repayment } from "@/types";
 
 const KEY = "networth.v1";
@@ -33,6 +34,15 @@ function write(state: AppState): boolean {
   }
 }
 
+/* Optional hook fired after every successful local persist. The session/sync
+   layer registers here to push changes to the cloud when the user has signed
+   in and enabled sync. Kept as a registration (not a static import) so the
+   data store has zero dependency on the sync layer. */
+let onLocalChange: (() => void) | null = null;
+export function registerLocalChangeHook(fn: () => void) {
+  onLocalChange = fn;
+}
+
 interface Store {
   state: AppState;
   hydrated: boolean;
@@ -43,6 +53,8 @@ interface Store {
   save: () => void;
   replace: (s: AppState) => void;
   wipeAll: () => void;
+  loadSample: () => void;
+  completeSetup: (accounts: Account[]) => void;
   addAccount: (a: Account) => void;
   updateAccount: (id: string, patch: Partial<Account>, newValue?: number | null) => void;
   deleteAccount: (id: string) => void;
@@ -63,6 +75,13 @@ export const useStore = create<Store>((set, get) => {
   const persist = () => {
     const ok = write(RT.state);
     set({ state: RT.state, rev: get().rev + 1, saveError: !ok });
+    if (ok && onLocalChange) onLocalChange();
+  };
+  // Record a deletion so it propagates on the next sync instead of being
+  // resurrected from another device's copy.
+  const tombstone = (id: string) => {
+    RT.state.tombstones = RT.state.tombstones || {};
+    RT.state.tombstones[id] = nowISO();
   };
   return {
     state: RT.state,
@@ -84,7 +103,7 @@ export const useStore = create<Store>((set, get) => {
         }
       }
       if (corrupted && raw != null) writeRaw(CORRUPT_KEY, raw);
-      RT.state = migrate(base || seed());
+      RT.state = migrate(base || emptyState());
       write(RT.state);
       set({ state: RT.state, hydrated: true, rev: get().rev + 1, corrupted });
     },
@@ -99,11 +118,47 @@ export const useStore = create<Store>((set, get) => {
       try {
         localStorage.removeItem(KEY);
       } catch {}
-      RT.state = migrate(seed());
+      RT.state = migrate(emptyState());
       write(RT.state);
       set({ state: RT.state, rev: get().rev + 1, saveError: false });
     },
+    loadSample() {
+      RT.state = migrate(seed());
+      persist();
+    },
+    /* First-run setup: adopt the accounts the user entered during onboarding and
+       stamp their opening net worth as the first monthly snapshot, so the trend
+       line has a starting point and the dashboard opens populated (not empty). */
+    completeSetup(accounts) {
+      const stamp = nowISO();
+      for (const a of accounts) {
+        a.updatedAt = stamp;
+        RT.state.accounts.push(a);
+      }
+      const today = todayISO();
+      const mk = monthKey();
+      const t = totals(RT.state.accounts);
+      const snap = {
+        month: mk,
+        date: today,
+        totalAssets: t.totalAssets,
+        totalLiabilities: t.totalLiabilities,
+        netWorth: t.netWorth,
+        netWorthExHome: t.netWorthExHome,
+        change: 0,
+        changePct: 0,
+        note: "Opening balance",
+        updatedAt: stamp,
+      };
+      const exIdx = RT.state.snapshots.findIndex((s) => s.month === mk);
+      if (exIdx >= 0) RT.state.snapshots[exIdx] = snap;
+      else RT.state.snapshots.push(snap);
+      RT.state.snapshots.sort((a, b) => (a.month < b.month ? -1 : 1));
+      RT.state.lastCheckIn = today;
+      persist();
+    },
     addAccount(a) {
+      a.updatedAt = nowISO();
       RT.state.accounts.push(a);
       persist();
     },
@@ -116,9 +171,11 @@ export const useStore = create<Store>((set, get) => {
         a.lastUpdated = todayISO();
       }
       Object.assign(a, patch);
+      a.updatedAt = nowISO();
       persist();
     },
     deleteAccount(id) {
+      tombstone(id);
       RT.state.accounts = RT.state.accounts.filter((x) => x.id !== id);
       persist();
     },
@@ -127,6 +184,7 @@ export const useStore = create<Store>((set, get) => {
       if (!a) return;
       a.currentValue = nv;
       a.lastUpdated = todayISO();
+      a.updatedAt = nowISO();
       a.valueHistory = a.valueHistory || [];
       a.valueHistory.push({ date: todayISO(), value: nv });
       persist();
@@ -135,9 +193,11 @@ export const useStore = create<Store>((set, get) => {
       const a = findAcc(id);
       if (!a) return;
       a.lastUpdated = todayISO();
+      a.updatedAt = nowISO();
       persist();
     },
     addTx(t) {
+      t.updatedAt = nowISO();
       RT.state.transactions.push(t);
       persist();
     },
@@ -145,13 +205,16 @@ export const useStore = create<Store>((set, get) => {
       const t = (RT.state.transactions || []).find((x) => x.id === id);
       if (!t) return;
       Object.assign(t, patch);
+      t.updatedAt = nowISO();
       persist();
     },
     deleteTx(id) {
+      tombstone(id);
       RT.state.transactions = (RT.state.transactions || []).filter((t) => t.id !== id);
       persist();
     },
     addLoan(l) {
+      l.updatedAt = nowISO();
       RT.state.loans.push(l);
       persist();
     },
@@ -159,6 +222,7 @@ export const useStore = create<Store>((set, get) => {
       const loan = findLoan(loanId);
       if (!loan) return;
       loan.repayments.push(r);
+      loan.updatedAt = nowISO();
       recomputeLoan(loan);
       persist();
     },
@@ -168,6 +232,7 @@ export const useStore = create<Store>((set, get) => {
       const out = loanOutstandingAt(l);
       if (out <= 0) return;
       l.repayments.push({ date: todayISO(), amount: out, note: "Settled" });
+      l.updatedAt = nowISO();
       recomputeLoan(l);
       persist();
     },
@@ -180,6 +245,7 @@ export const useStore = create<Store>((set, get) => {
           a.valueHistory.push({ date: today, value: nv });
           a.currentValue = nv;
           a.lastUpdated = today;
+          a.updatedAt = nowISO();
         }
       }
       const t = totals(RT.state.accounts);
@@ -203,22 +269,26 @@ export const useStore = create<Store>((set, get) => {
         change,
         changePct,
         note: (note || "").trim(),
+        updatedAt: nowISO(),
       };
       const exIdx = RT.state.snapshots.findIndex((s) => s.month === mk);
       if (exIdx >= 0) RT.state.snapshots[exIdx] = snap;
       else RT.state.snapshots.push(snap);
       RT.state.snapshots.sort((a, b) => (a.month < b.month ? -1 : 1));
       RT.state.lastCheckIn = today;
+      RT.state.settingsUpdatedAt = nowISO();
       persist();
     },
     setSetting(key, value) {
       if (key === "reminderDay") RT.state.settings.reminderDay = value as number;
       else if (key === "compactNumbers") RT.state.settings.compactNumbers = value as boolean;
       else if (key === "theme") RT.state.settings.theme = value as "light" | "dark";
+      RT.state.settingsUpdatedAt = nowISO();
       persist();
     },
     dismissBanner() {
       RT.state.bannerDismissed = monthKey();
+      RT.state.settingsUpdatedAt = nowISO();
       persist();
     },
   };

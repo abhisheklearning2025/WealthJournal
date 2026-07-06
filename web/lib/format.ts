@@ -9,6 +9,8 @@ export const todayISO = () => {
   return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
 };
 export const monthKey = (d = new Date()) => d.getFullYear() + "-" + pad2(d.getMonth() + 1);
+/** Full ISO timestamp — used for per-record sync metadata (not business dates). */
+export const nowISO = () => new Date().toISOString();
 
 const inrFmt = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 export const fmt = (v: number) => inrFmt.format(Math.round(v || 0));

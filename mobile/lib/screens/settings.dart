@@ -7,6 +7,7 @@ import '../state/providers.dart';
 import '../widgets/common.dart';
 import '../widgets/modals.dart';
 import '../widgets/toast.dart';
+import 'cloud_sync.dart';
 import 'shell.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -113,6 +114,8 @@ class SettingsScreen extends ConsumerWidget {
             ],
           ),
         ),
+        const SizedBox(height: 20),
+        const CloudSyncCard(),
         const SizedBox(height: 20),
         AppCard(
           child: Column(

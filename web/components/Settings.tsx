@@ -7,6 +7,7 @@ import { ordinal } from "@/lib/format";
 import { exportJSON, exportCSV } from "@/lib/io";
 import { isValidState } from "@/lib/migrate";
 import { Icon, ViewTitle } from "./ui";
+import CloudSync from "./CloudSync";
 
 const PRE_IMPORT_BACKUP_KEY = "networth.v1.before-import";
 
@@ -103,13 +104,15 @@ export default function Settings() {
         <input ref={fileRef} type="file" accept="application/json,.json" style={{ display: "none" }} onChange={onImport} />
       </div>
 
+      <CloudSync />
+
       <div className="card section-block">
         <div className="section-h"><h2 style={{ color: "var(--decline)" }}>Danger zone</h2></div>
         <p className="help-line" style={{ margin: "-4px 0 16px" }}>This permanently removes every account and snapshot from this browser. Export first.</p>
         <button className="btn danger" onClick={clearAll}><Icon name="trash" /> Clear all data</button>
       </div>
 
-      <p className="help-line" style={{ textAlign: "center", margin: "26px 0 0" }}>Private by design · no accounts · no servers · no tracking</p>
+      <p className="help-line" style={{ textAlign: "center", margin: "26px 0 0" }}>Private by design · local-first · cloud sync only if you ask for it · no tracking</p>
     </>
   );
 }

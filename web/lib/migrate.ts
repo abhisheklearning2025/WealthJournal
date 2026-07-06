@@ -66,6 +66,16 @@ export function migrate(s: AppState): AppState {
     cur.change = prev ? cur.netWorth - prev.netWorth : 0;
     cur.changePct = prev && prev.netWorth ? (cur.change / Math.abs(prev.netWorth)) * 100 : 0;
   }
+  // Backfill per-record sync metadata for data created before sync existed.
+  // Date-only fallbacks sort before any full-ISO edit on the same day, so a
+  // real edit always wins a merge over a migrated default.
+  const created = s.meta?.created || "1970-01-01";
+  s.accounts.forEach((a) => (a.updatedAt ||= a.lastUpdated || created));
+  s.transactions.forEach((t) => (t.updatedAt ||= t.date || created));
+  s.loans.forEach((l) => (l.updatedAt ||= l.date || created));
+  s.snapshots.forEach((sn) => (sn.updatedAt ||= sn.date || sn.month + "-01"));
+  if (!s.tombstones || typeof s.tombstones !== "object") s.tombstones = {};
+  s.settingsUpdatedAt ||= created;
   return s;
 }
 

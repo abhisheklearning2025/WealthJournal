@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/models.dart';
+import '../models/cats.dart';
 import '../services/engine.dart';
 import '../services/storage.dart';
 import '../services/formatters.dart';
@@ -32,14 +33,90 @@ class AppController extends StateNotifier<int> {
 
   Engine get engine => Engine(appState);
 
+  /// Fired after every successful local persist. The sync layer registers
+  /// here to push changes to the cloud when signed in + sync is enabled.
+  /// Kept as a callback so the controller has no dependency on the sync layer.
+  void Function()? onLocalChange;
+
   void _save() {
     storage.write(appState);
     state = state + 1;
+    onLocalChange?.call();
+  }
+
+  /// Record a deletion so it propagates on the next sync instead of being
+  /// resurrected from another device's copy.
+  void _tombstone(String id) {
+    appState.tombstones[id] = nowISO();
+  }
+
+  /// Opt-in: replace the (empty) state with rich sample data so the user can
+  /// explore a filled dashboard. Offered in onboarding and Settings.
+  void loadSample() {
+    appState = migrate(seed());
+    Fmt.compact = appState.settings.compactNumbers;
+    _save();
+  }
+
+  /// First-run setup: adopt the accounts the user entered during onboarding and
+  /// stamp their opening net worth as the first monthly snapshot, so the trend
+  /// line has a starting point and the dashboard opens populated (not empty).
+  /// [categories] preserves the order the accounts should appear in; [values]
+  /// maps a category key to its entered balance.
+  void completeSetup(List<String> categories, Map<String, double> values) {
+    final today = todayISO();
+    final stamp = nowISO();
+    for (final key in categories) {
+      final cat = CATS[key];
+      if (cat == null) continue;
+      final v = values[key] ?? 0;
+      appState.accounts.add(
+        Account(
+          id: uid(),
+          name: cat.label,
+          category: key,
+          type: cat.type,
+          currentValue: v,
+          lastUpdated: today,
+          updateCadence: cat.cadence,
+          isIlliquid: cat.illiquid,
+          excludeFromLiquid: cat.illiquid,
+          institution: '',
+          notes: '',
+          valueHistory: [ValuePoint(today, v)],
+          updatedAt: stamp,
+        ),
+      );
+    }
+    final t = engine.totals(appState.accounts);
+    final mk = monthKeyOf();
+    final snap = Snapshot(
+      month: mk,
+      date: today,
+      totalAssets: t.totalAssets,
+      totalLiabilities: t.totalLiabilities,
+      netWorth: t.netWorth,
+      netWorthExHome: t.netWorthExHome,
+      change: 0.0,
+      changePct: 0.0,
+      note: 'Opening balance',
+      updatedAt: stamp,
+    );
+    final exIdx = appState.snapshots.indexWhere((s) => s.month == mk);
+    if (exIdx >= 0) {
+      appState.snapshots[exIdx] = snap;
+    } else {
+      appState.snapshots.add(snap);
+    }
+    appState.snapshots.sort((a, b) => a.month.compareTo(b.month));
+    appState.lastCheckIn = today;
+    _save();
   }
 
   // ---- settings ----
   void setTheme(String t) {
     appState.settings.theme = t;
+    appState.settingsUpdatedAt = nowISO();
     _save();
   }
 
@@ -47,22 +124,26 @@ class AppController extends StateNotifier<int> {
     appState.settings.theme = appState.settings.theme == 'dark'
         ? 'light'
         : 'dark';
+    appState.settingsUpdatedAt = nowISO();
     _save();
   }
 
   void setCompact(bool v) {
     appState.settings.compactNumbers = v;
     Fmt.compact = v;
+    appState.settingsUpdatedAt = nowISO();
     _save();
   }
 
   void setReminderDay(int d) {
     appState.settings.reminderDay = d;
+    appState.settingsUpdatedAt = nowISO();
     _save();
   }
 
   void dismissBanner() {
     appState.bannerDismissed = monthKeyOf();
+    appState.settingsUpdatedAt = nowISO();
     _save();
   }
 
@@ -92,6 +173,7 @@ class AppController extends StateNotifier<int> {
         institution: institution,
         notes: notes,
         valueHistory: [ValuePoint(todayISO(), value)],
+        updatedAt: nowISO(),
       ),
     );
     _save();
@@ -124,10 +206,12 @@ class AppController extends StateNotifier<int> {
     a.updateCadence = cadence;
     a.isIlliquid = illiquid;
     a.excludeFromLiquid = excludeFromLiquid;
+    a.updatedAt = nowISO();
     _save();
   }
 
   void deleteAccount(String id) {
+    _tombstone(id);
     appState.accounts.removeWhere((x) => x.id == id);
     _save();
   }
@@ -136,6 +220,7 @@ class AppController extends StateNotifier<int> {
     final a = engine.findAcc(id);
     if (a == null) return;
     a.lastUpdated = todayISO();
+    a.updatedAt = nowISO();
     _save();
   }
 
@@ -147,6 +232,7 @@ class AppController extends StateNotifier<int> {
     if (nv != a.currentValue) {
       a.currentValue = nv;
       a.lastUpdated = todayISO();
+      a.updatedAt = nowISO();
       a.valueHistory.add(ValuePoint(todayISO(), nv));
       _save();
       return true;
@@ -157,10 +243,12 @@ class AppController extends StateNotifier<int> {
   // ---- check-in ----
   void saveCheckin(Map<String, String> values, String note) {
     final today = todayISO();
+    final stamp = nowISO();
     for (final a in appState.accounts) {
       final nv = parseNum(values[a.id] ?? a.currentValue);
       if (nv != a.currentValue) {
         a.valueHistory.add(ValuePoint(today, nv));
+        a.updatedAt = stamp;
       }
       a.currentValue = nv;
       a.lastUpdated = today;
@@ -183,6 +271,7 @@ class AppController extends StateNotifier<int> {
       change: change,
       changePct: changePct,
       note: note.trim(),
+      updatedAt: stamp,
     );
     final exIdx = appState.snapshots.indexWhere((s) => s.month == mk);
     if (exIdx >= 0) {
@@ -192,6 +281,7 @@ class AppController extends StateNotifier<int> {
     }
     appState.snapshots.sort((a, b) => a.month.compareTo(b.month));
     appState.lastCheckIn = today;
+    appState.settingsUpdatedAt = stamp;
     _save();
   }
 
@@ -217,6 +307,7 @@ class AppController extends StateNotifier<int> {
         counterparty: counterparty,
         account: account,
         notes: notes,
+        updatedAt: nowISO(),
       ),
     );
     _save();
@@ -245,11 +336,13 @@ class AppController extends StateNotifier<int> {
       counterparty: counterparty,
       account: account,
       notes: notes,
+      updatedAt: nowISO(),
     );
     _save();
   }
 
   void deleteTx(String id) {
+    _tombstone(id);
     appState.transactions.removeWhere((t) => t.id == id);
     _save();
   }
@@ -274,6 +367,7 @@ class AppController extends StateNotifier<int> {
           reason: reason,
           repayments: [],
           notes: notes,
+          updatedAt: nowISO(),
         ),
       ),
     );
@@ -288,6 +382,7 @@ class AppController extends StateNotifier<int> {
     var amt = amount;
     if (amt > out) amt = out;
     loan.repayments.add(Repayment(date, amt, note));
+    loan.updatedAt = nowISO();
     recomputeLoan(loan);
     _save();
     return loan.outstandingBalance <= 0;
@@ -299,6 +394,7 @@ class AppController extends StateNotifier<int> {
     final out = loanOutstandingAt(l);
     if (out <= 0) return;
     l.repayments.add(Repayment(todayISO(), out, 'Settled'));
+    l.updatedAt = nowISO();
     recomputeLoan(l);
     _save();
   }
